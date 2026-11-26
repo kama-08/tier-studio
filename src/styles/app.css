@@ -331,6 +331,7 @@ input:focus-visible {
   flex-shrink: 0;
 }
 .library-page {
+  container: library / inline-size;
   max-width: 1360px;
   margin: 0 auto;
   padding: 0 48px;
@@ -480,8 +481,12 @@ input:focus-visible {
 }
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  --project-gap: 20px;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(238px, calc((100% - 2 * var(--project-gap)) / 3))), 1fr)
+  );
+  gap: var(--project-gap);
 }
 .project-card {
   border: 1px solid var(--color-line);
@@ -542,6 +547,7 @@ input:focus-visible {
   margin-top: 5px;
 }
 .editor-page {
+  container: editor / inline-size;
   /* Keep the original board palette on the shared workspace background. */
   --color-ink: #292f29;
   --color-secondary: #626b5e;
@@ -627,8 +633,6 @@ input:focus-visible {
 }
 .app-dialog.export-dialog {
   width: min(900px, calc(100vw - 32px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .export-controls {
   display: flex;
@@ -683,7 +687,7 @@ input:focus-visible {
 }
 .toolbar-summary {
   display: flex;
-  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-inline-start: auto;
@@ -706,8 +710,9 @@ input:focus-visible {
   position: fixed;
   z-index: 70;
   width: min(400px, calc(100% - 24px));
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px - var(--titlebar-height));
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   border: 1px solid var(--color-line);
   border-radius: 12px;
@@ -970,12 +975,16 @@ input:focus-visible {
   color: var(--color-danger);
 }
 .app-dialog {
+  --dialog-padding: 28px;
   margin: auto;
   width: min(460px, calc(100vw - 32px));
   max-height: calc(100dvh - 40px - var(--titlebar-height));
   border: 1px solid var(--color-line);
   border-radius: 14px;
-  padding: 28px;
+  padding: var(--dialog-padding);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
   background: var(--surface-field);
   color: var(--color-ink);
   box-shadow: var(--shadow-dialog);
@@ -985,12 +994,10 @@ input:focus-visible {
   backdrop-filter: blur(3px);
 }
 .customize-dialog {
+  --dialog-padding: 24px;
   width: min(430px, calc(100vw - 24px));
   max-height: calc(100dvh - 28px - var(--titlebar-height));
   margin: calc(14px + var(--titlebar-height)) 14px 14px auto;
-  padding: 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .customize-dialog::backdrop {
   background: #00000018;
@@ -1178,8 +1185,10 @@ input:focus-visible {
 }
 .style-panel-actions {
   position: sticky;
-  bottom: -24px;
+  bottom: calc(-1 * var(--dialog-padding));
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   background: var(--surface-field);
   padding: 14px 0;
@@ -1391,7 +1400,7 @@ input:focus-visible {
   padding: 50px 48px;
   margin: 0 auto;
 }
-.settings-page > .settings-card {
+.settings-card {
   display: flex;
   align-items: flex-start;
   gap: 20px;
@@ -1502,11 +1511,8 @@ input:focus-visible {
   .editor-page {
     padding: 20px 25px 24px;
   }
-  .project-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (max-height: 500px) {
   .app-shell {
     --sidebar-width: 0px;
   }
@@ -1573,7 +1579,7 @@ input:focus-visible {
     padding: 35px 24px;
   }
 }
-@media (max-width: 650px) {
+@container editor (max-width: 640px) {
   .editor-heading {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
@@ -1598,24 +1604,6 @@ input:focus-visible {
   }
   .search-field input {
     width: 116px;
-  }
-  .project-grid {
-    grid-template-columns: 1fr;
-  }
-  .project-title-input {
-    font-size: 32px;
-  }
-  .editor-toolbar {
-    gap: 8px;
-  }
-  .toolbar-divider {
-    margin: 0 3px;
-  }
-  .toolbar-main {
-    gap: 0;
-  }
-  .toolbar-main button {
-    padding-inline: 10px;
   }
   .tier-label {
     width: var(--label-width, 59px);
@@ -2037,10 +2025,10 @@ input:focus-visible {
 .style-help {
   font-size: 14px;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (max-height: 500px) {
   .sidebar {
     overflow: clip;
-    top: var(--titlebar-height);
+    top: 0;
     height: 56px;
     padding: 0 12px;
     border-bottom: 0;
@@ -2060,8 +2048,14 @@ input:focus-visible {
   .brand {
     font-size: 15px;
     gap: 6px;
+    min-width: 0;
+  }
+  .brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .brand img {
+    flex: none;
     width: 26px;
     height: 26px;
   }
@@ -2071,12 +2065,14 @@ input:focus-visible {
   .sidebar nav {
     margin-top: 0;
     gap: 2px;
+    flex: none;
   }
   .nav-link {
     font-size: 12px;
     margin: 0;
     padding: 6px 8px;
     gap: 5px;
+    white-space: nowrap;
   }
   .nav-link svg {
     width: 15px;
@@ -2099,20 +2095,31 @@ input:focus-visible {
   .sample-art {
     padding: 8px;
   }
-  :root {
-    scroll-padding-top: 68px;
+  :root,
+  .desktop-content {
+    scroll-padding-top: 64px;
   }
 }
-@media (max-width: 550px) {
+@media (max-width: 1000px) and (max-height: 500px) {
+  .sidebar {
+    position: relative;
+  }
+  :root,
+  .desktop-content {
+    scroll-padding-top: 8px;
+  }
+}
+@container library (max-width: 510px) {
   .workspace-heading {
     margin-bottom: 20px;
     gap: 16px;
   }
   .workspace-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
   .workspace-actions button {
-    flex: 1;
     padding-inline: 8px;
   }
   .library-toolbar {
@@ -2131,15 +2138,80 @@ input:focus-visible {
   .sample-art {
     padding: 8px 0 0;
   }
+}
+@container editor (max-width: 450px) {
+  .project-title-input {
+    font-size: clamp(23px, 8cqi, 32px);
+  }
   .editor-export-actions {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
   }
   .editor-export-actions button {
     padding-inline: 8px;
   }
+  .editor-export-actions button:last-child {
+    width: 44px;
+    height: 44px;
+  }
+  .editor-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .toolbar-main {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .toolbar-main > button,
+  .toolbar-main .item-shape-trigger {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 2px;
+  }
+  .toolbar-add-item,
+  .toolbar-main .item-shape-trigger {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .toolbar-main .item-shape-trigger > svg:last-child,
+  .toolbar-divider {
+    display: none;
+  }
+  .toolbar-main .toolbar-customize {
+    grid-column: span 2;
+    justify-content: flex-start;
+    padding-inline: 10px;
+  }
+  .toolbar-summary {
+    margin-inline-start: 0;
+    gap: 4px;
+    border-top: 1px solid var(--color-line);
+    font-size: 11px;
+  }
+  .toolbar-summary output {
+    margin-inline-end: auto;
+    padding-inline: 8px;
+  }
+  .toolbar-summary button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 550px) {
+  .settings-page .workspace-heading {
+    margin-bottom: 20px;
+  }
   .settings-card {
     padding: 16px;
     gap: 9px;
+  }
+  .settings-card > div {
+    flex: 1;
+  }
+  .settings-card button {
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
   }
   .settings-card > svg {
     width: 16px;
@@ -2155,6 +2227,19 @@ input:focus-visible {
   .theme-option input {
     top: 4px;
     right: 4px;
+  }
+  .customize-dialog {
+    margin-inline: auto;
+  }
+}
+@media (max-width: 550px), (max-height: 500px) {
+  .app-dialog {
+    --dialog-padding: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .item-shape-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (hover: none) {

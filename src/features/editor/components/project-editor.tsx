@@ -290,6 +290,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
           <div className="toolbar-main">
             <SidebarToggle />
             <Button
+              className="toolbar-add-item"
               variant="ghost"
               onClick={() => fileInput.current?.click()}
               disabled={conflict || Boolean(busy)}
@@ -297,6 +298,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               <ImagePlus aria-hidden="true" size={16} /> Add images
             </Button>
             <Button
+              className="toolbar-add-item"
               variant="ghost"
               onClick={() => {
                 setTextName('');
@@ -313,6 +315,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             />
             <span className="toolbar-divider" aria-hidden="true" />
             <Button
+              className="toolbar-customize"
               variant="ghost"
               disabled={conflict || Boolean(busy)}
               onClick={() => setCustomizeOpen(true)}

@@ -59,13 +59,17 @@ export function ItemShapePicker({
       const anchor = button.getBoundingClientRect();
       const { width, height } = popup.getBoundingClientRect();
       const viewport = document.documentElement;
-      const left = Math.max(12, Math.min(anchor.left, viewport.clientWidth - width - 12));
+      const inset = 12;
+      const titlebarHeight = Number.parseFloat(
+        getComputedStyle(popup).getPropertyValue('--titlebar-height'),
+      );
+      const topEdge = inset + titlebarHeight;
+      const left = Math.max(inset, Math.min(anchor.left, viewport.clientWidth - width - inset));
+      const bottomEdge = viewport.clientHeight - inset;
       const top =
-        anchor.bottom + height + 8 <= viewport.clientHeight - 12
-          ? anchor.bottom + 8
-          : Math.max(12, anchor.top - height - 8);
+        anchor.bottom + height + 8 <= bottomEdge ? anchor.bottom + 8 : anchor.top - height - 8;
       popup.style.left = `${left}px`;
-      popup.style.top = `${top}px`;
+      popup.style.top = `${Math.max(topEdge, Math.min(top, bottomEdge - height))}px`;
     }
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);

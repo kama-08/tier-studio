@@ -19,5 +19,6 @@ Based on the Minimalism & Swiss Style direction from `ui-ux-pro-max` for a creat
 - Keep the library searchable and show the sample board only when there are no saved projects.
 - Put the theme switch and save status in the project heading. Let export actions wrap below the title on narrow screens and keep save errors visible as text.
 - Start the Board tools fieldset with the sidebar toggle. Group the ranked count, reset, and **Add a tier** at the end. Keep item options available without dragging and use the same palette in the editor and exported PNGs.
-- Slide the sidebar horizontally on wide screens and collapse it as a top navigation bar on narrow screens. Make closed navigation inert immediately and skip the transition under reduced motion. Keep headings, actions, and toolbar groups able to wrap.
+- Slide the sidebar horizontally on wide screens and collapse it as a top navigation bar on narrow screens and in phone landscape. Let the bar scroll with the page when vertical space is limited. Make closed navigation inert immediately and skip the transition under reduced motion.
+- Adapt the library grid and editor controls to their content width. On phones, stack save and export below the project title and place board tools in a touch-sized grid.
 - Keep visible keyboard focus, a skip link, and reduced motion. Recheck primary text contrast in both themes and verify narrow portrait, landscape, and desktop layouts.
