@@ -226,15 +226,14 @@ test('fills wrapped tiers with consistent square tiles and preserves their geome
   expect((await metrics()).minWidth).toBe((await metrics()).maxWidth);
   expect((await metrics()).unusedWidth).toBeLessThan(1);
   await checkExportMatchesBoard('wrapped-desktop');
-  await page.screenshot({ path: 'test-results/tier-layout-wrapped.png', fullPage: true });
   const target = page.getByTestId('tier-3');
   // Keep both tiers away from the viewport edge so this checks wrapping and
   // placement without also exercising the drag library's page auto-scrolling.
   await target.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const tile = page.getByRole('button', { name: 'Drag Tile-14', exact: true });
+  await tile.hover();
   const start = (await tile.boundingBox())!;
   const destination = (await target.boundingBox())!;
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
   await page.mouse.move(start.x + start.width / 2 - 10, start.y + start.height / 2, { steps: 4 });
   await expect(page.locator('output.sr-only')).toContainText('Picked up Tile-14');
@@ -248,6 +247,8 @@ test('fills wrapped tiers with consistent square tiles and preserves their geome
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect.poll(async () => (await metrics()).count).toBe(13);
   await expect.poll(async () => (await metrics()).lineCounts).toEqual([7, 6]);
+  // Full-page capture can briefly reflow the board and invalidate drag coordinates.
+  await page.screenshot({ path: 'test-results/tier-layout-wrapped.png', fullPage: true });
 
   await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
