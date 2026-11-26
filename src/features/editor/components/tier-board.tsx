@@ -24,6 +24,7 @@ import {
 } from '@/core/schema';
 import { Button } from '@/components/ui/button';
 import { useEditorStore } from '../editor-store';
+import { useTranslation } from '@/app/language';
 
 const SortableItem = memo(function SortableItem({
   item,
@@ -48,6 +49,7 @@ const SortableItem = memo(function SortableItem({
   width: number;
   height: number;
 }) {
+  const t = useTranslation();
   const { ref, handleRef, isDragSource } = useSortable({
     id: item.id,
     index,
@@ -75,7 +77,7 @@ const SortableItem = memo(function SortableItem({
         type="button"
         ref={handleRef}
         className="tile-drag-area"
-        aria-label={`Drag ${item.name}`}
+        aria-label={t('Drag {item}', { item: item.name })}
         title={item.name}
       >
         {url ? <img src={url} alt={item.name} draggable={false} /> : <span>{item.name}</span>}
@@ -83,7 +85,7 @@ const SortableItem = memo(function SortableItem({
       <button
         type="button"
         className="item-options"
-        aria-label={`Options for ${item.name}`}
+        aria-label={t('Options for {item}', { item: item.name })}
         onClick={() => onOptions(item)}
       >
         <MoreHorizontal size={16} aria-hidden="true" />
@@ -201,6 +203,7 @@ export function TierBoard({
   onItemOptions: (item: TierItem) => void;
   boardRef: RefObject<HTMLDivElement | null>;
 }) {
+  const t = useTranslation();
   const execute = useEditorStore((state) => state.execute);
   const [preview, setPreview] = useState<Placements | null>(null);
   const previewRef = useRef<Placements | null>(null);
@@ -238,7 +241,11 @@ export function TierBoard({
         previewRef.current = initial;
         setPreview(initial);
         const id = String(event.operation.source?.id);
-        setAnnouncement(`Picked up ${project.items[id]?.name ?? 'item'}. Press Escape to cancel.`);
+        setAnnouncement(
+          t('Picked up {item}. Press Escape to cancel.', {
+            item: project.items[id]?.name ?? t('item'),
+          }),
+        );
       }}
       onDragOver={(event) => {
         if (!previewRef.current) return;
@@ -251,14 +258,14 @@ export function TierBoard({
         previewRef.current = null;
         setPreview(null);
         if (event.canceled || !event.operation.target || !next) {
-          setAnnouncement('Move canceled.');
+          setAnnouncement(t('Move canceled.'));
           return;
         }
         execute({ type: 'place-items', placements: move(next, event) });
-        setAnnouncement('Item moved.');
+        setAnnouncement(t('Item moved.'));
       }}
     >
-      <div className="tier-board" aria-label="Tier board" ref={boardRef} style={boardStyle}>
+      <div className="tier-board" aria-label={t('Tier board')} ref={boardRef} style={boardStyle}>
         {project.tiers.map((tier, index) => (
           <div
             className="tier-row"
@@ -274,8 +281,8 @@ export function TierBoard({
               className="tier-label"
               style={{ background: tier.color, color: readableInk(tier.color) }}
               onClick={() => onTierEdit(tier.id)}
-              aria-label={`Edit tier ${tier.label}`}
-              title="Edit label and color"
+              aria-label={t('Edit tier {tier}', { tier: tier.label })}
+              title={t('Edit label and color')}
             >
               <span>{tier.label}</span>
               <Settings2 size={13} aria-hidden="true" />
@@ -292,7 +299,7 @@ export function TierBoard({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Move tier ${tier.label} up`}
+                aria-label={t('Move tier {tier} up', { tier: tier.label })}
                 disabled={index === 0}
                 onClick={() => execute({ type: 'move-tier', id: tier.id, direction: -1 })}
               >
@@ -301,7 +308,7 @@ export function TierBoard({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Move tier ${tier.label} down`}
+                aria-label={t('Move tier {tier} down', { tier: tier.label })}
                 disabled={index === project.tiers.length - 1}
                 onClick={() => execute({ type: 'move-tier', id: tier.id, direction: 1 })}
               >
@@ -314,10 +321,10 @@ export function TierBoard({
       <section className="unranked-section" aria-labelledby="unranked-heading" style={boardStyle}>
         <div className="unranked-header">
           <div className="flex items-center gap-3">
-            <h2 id="unranked-heading">Unranked</h2>
+            <h2 id="unranked-heading">{t('Unranked')}</h2>
             <span className="count-badge">
               {placements[POOL_ID].length}
-              <span className="sr-only"> unranked</span>
+              <span className="sr-only"> {t('unranked')}</span>
             </span>
           </div>
         </div>

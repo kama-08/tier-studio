@@ -8,8 +8,11 @@ import { ThemeOptions, ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
 import { DesktopDownloadButton } from '@/components/ui/desktop-download';
 import { DesktopUpdateSettings } from './desktop-update-settings';
+import { LanguageSettings } from './language-settings';
+import { translate, useTranslation } from '@/app/language';
 
 export function SettingsPage() {
+  const t = useTranslation();
   const [count, setCount] = useState<number | null>(null);
   const [persisted, setPersisted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -18,7 +21,7 @@ export function SettingsPage() {
     void projects
       .list()
       .then((list) => setCount(list.length))
-      .catch(() => show('Could not read local storage.', true));
+      .catch(() => show(translate('Could not read local storage.'), true));
     void navigator.storage
       ?.persisted?.()
       .then(setPersisted)
@@ -31,12 +34,12 @@ export function SettingsPage() {
       setPersisted(result);
       show(
         result
-          ? 'Your browser will keep this app’s storage.'
-          : 'Your browser manages storage automatically. Keep project file backups, too.',
+          ? t('Your browser will keep this app’s storage.')
+          : t('Your browser manages storage automatically. Keep project file backups, too.'),
         !result,
       );
     } catch {
-      show('Your browser could not enable persistent storage.', true);
+      show(t('Your browser could not enable persistent storage.'), true);
     } finally {
       setBusy(false);
     }
@@ -46,7 +49,7 @@ export function SettingsPage() {
       <header className="page-topbar">
         <div className="topbar-leading">
           <SidebarToggle />
-          <span>Workspace / Settings</span>
+          <span>{t('Workspace / Settings')}</span>
         </div>
         <div className="topbar-actions">
           <ThemeToggle />
@@ -55,28 +58,32 @@ export function SettingsPage() {
       <div className="settings-page">
         <div className="workspace-heading">
           <div>
-            <h1>Settings</h1>
-            <p>Manage your appearance, storage, and desktop app.</p>
+            <h1>{t('Settings')}</h1>
+            <p>{t('Manage your language, appearance, storage, and desktop app.')}</p>
           </div>
         </div>
         <section className="settings-card">
           <Palette size={22} aria-hidden="true" />
           <div className="appearance-settings">
-            <h2>Appearance</h2>
-            <p>Choose a theme, or follow your device’s appearance.</p>
+            <h2>{t('Appearance')}</h2>
+            <p>{t('Choose a theme, or follow your device’s appearance.')}</p>
             <ThemeOptions />
           </div>
         </section>
+        <LanguageSettings />
         <section className="settings-card">
           <HardDrive size={22} aria-hidden="true" />
           <div>
-            <h2>Saved on this device</h2>
+            <h2>{t('Saved on this device')}</h2>
             <p>
               {count === null
-                ? 'Reading your library…'
-                : `${count} ${count === 1 ? 'project lives' : 'projects live'} here.`}{' '}
-              Your browser and desktop libraries are separate. Move projects between them with a
-              .tier file.
+                ? t('Reading your library…')
+                : count === 1
+                  ? t('1 project lives here.')
+                  : t('{count} projects live here.', { count })}{' '}
+              {t(
+                'Your browser and desktop libraries are separate. Move projects between them with a .tier file.',
+              )}
             </p>
           </div>
         </section>
@@ -84,10 +91,11 @@ export function SettingsPage() {
           <section className="settings-card">
             <ShieldCheck size={22} aria-hidden="true" />
             <div>
-              <h2>Keep local storage</h2>
+              <h2>{t('Keep local storage')}</h2>
               <p>
-                Ask your browser to keep your projects when it makes room for other sites. Export
-                important projects for a backup.
+                {t(
+                  'Ask your browser to keep your projects when it makes room for other sites. Export important projects for a backup.',
+                )}
               </p>
               <Button
                 className="mt-4"
@@ -96,10 +104,10 @@ export function SettingsPage() {
               >
                 {persisted ? (
                   <>
-                    <Check size={16} /> Storage protected
+                    <Check size={16} /> {t('Storage protected')}
                   </>
                 ) : (
-                  'Keep my projects on this device'
+                  t('Keep my projects on this device')
                 )}
               </Button>
             </div>
@@ -108,10 +116,11 @@ export function SettingsPage() {
         <section className="settings-card">
           <FolderOpen size={22} aria-hidden="true" />
           <div>
-            <h2>Project files and backups</h2>
+            <h2>{t('Project files and backups')}</h2>
             <p>
-              “Save project” in the editor creates a .tier file with your tiers and images. Import
-              it on another device to keep editing. “Export PNG” makes an image of the ranked board.
+              {t(
+                '“Save project” in the editor creates a .tier file with your tiers and images. Import it on another device to keep editing. “Export PNG” makes an image of the ranked board.',
+              )}
             </p>
           </div>
         </section>
@@ -121,8 +130,8 @@ export function SettingsPage() {
           <section className="settings-card">
             <Monitor size={22} aria-hidden="true" />
             <div>
-              <h2>Desktop app</h2>
-              <p>Download Tier Studio for Windows. Move your projects with a .tier file.</p>
+              <h2>{t('Desktop app')}</h2>
+              <p>{t('Download Tier Studio for Windows. Move your projects with a .tier file.')}</p>
               <DesktopDownloadButton />
             </div>
           </section>

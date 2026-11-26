@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ITEM_SHAPES, type ItemShape } from '@/core/schema';
 import { buttonStyles } from '@/components/ui/button';
+import { useTranslation } from '@/app/language';
 
 const SHAPES: Record<ItemShape, { label: string; hint: string; icon: LucideIcon }> = {
   square: { label: 'Square', hint: '1:1', icon: Square },
@@ -37,6 +38,7 @@ export function ItemShapePicker({
   onChange: (shape: ItemShape) => void;
   disabled?: boolean;
 }) {
+  const t = useTranslation();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -124,12 +126,12 @@ export function ItemShapePicker({
   }
 
   return (
-    <div className="item-shape-control" role="group" aria-label="Item shape picker" ref={root}>
+    <div className="item-shape-control" role="group" aria-label={t('Item shape picker')} ref={root}>
       <button
         type="button"
         className={buttonStyles({ variant: 'ghost', className: 'item-shape-trigger' })}
         ref={trigger}
-        aria-label={`Item shape: ${current.label}`}
+        aria-label={t('Item shape: {shape}', { shape: t(current.label) })}
         aria-haspopup="listbox"
         aria-expanded={expanded}
         aria-controls={expanded ? id : undefined}
@@ -149,13 +151,13 @@ export function ItemShapePicker({
         }}
       >
         <CurrentIcon size={16} strokeWidth={1.7} aria-hidden="true" />
-        <span>{current.label}</span>
+        <span>{t(current.label)}</span>
         <ChevronDown size={13} aria-hidden="true" />
       </button>
       {expanded ? (
         <div className="item-shape-popover" ref={panel}>
           <p className="item-shape-title" id={`${id}-title`}>
-            Item shape
+            {t('Item shape')}
           </p>
           <div
             id={id}
@@ -174,7 +176,7 @@ export function ItemShapePicker({
                   key={shape}
                   type="button"
                   role="option"
-                  aria-label={label}
+                  aria-label={t(label)}
                   aria-selected={selected}
                   className="item-shape-option"
                   tabIndex={-1}
@@ -186,8 +188,8 @@ export function ItemShapePicker({
                   <span className="item-shape-preview">
                     <Icon size={30} strokeWidth={1.5} aria-hidden="true" />
                   </span>
-                  <span className="item-shape-name">{label}</span>
-                  <span className="item-shape-hint">{hint}</span>
+                  <span className="item-shape-name">{t(label)}</span>
+                  <span className="item-shape-hint">{t(hint)}</span>
                   {selected ? (
                     <Check className="item-shape-check" size={11} aria-hidden="true" />
                   ) : null}

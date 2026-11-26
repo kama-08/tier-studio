@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { Check, X, AlertCircle } from 'lucide-react';
 import { Button } from './button';
+import { useTranslation } from '@/app/language';
 
 export const useNotice = create<{
   message: string;
@@ -16,6 +17,7 @@ export const useNotice = create<{
 }));
 
 export function Notice() {
+  const t = useTranslation();
   const { message, error, clear } = useNotice();
   useEffect(() => {
     if (!message || error) return;
@@ -27,7 +29,7 @@ export function Notice() {
     <div role={error ? 'alert' : 'status'} className={`notice ${error ? 'notice-error' : ''}`}>
       {error ? <AlertCircle size={18} /> : <Check size={18} />}
       <span>{message}</span>
-      <Button variant="ghost" size="icon" aria-label="Dismiss notification" onClick={clear}>
+      <Button variant="ghost" size="icon" aria-label={t('Dismiss notification')} onClick={clear}>
         <X size={16} />
       </Button>
     </div>

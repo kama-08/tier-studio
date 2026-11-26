@@ -5,6 +5,7 @@ import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { languagePackOrigin, languagePackPath } from '../../src/app/language-catalog';
 
 if (process.platform !== 'win32')
   throw new Error('This native smoke check requires Windows/WebView2.');
@@ -172,6 +173,36 @@ try {
   await expect(page.locator('.project-card')).toHaveCount(0);
   const tray = await invoke('plugin:tray|get_by_id', { id: 'main-tray' });
   expect(typeof tray).toBe('number');
+
+  const packPath = languagePackPath('zh-Hans');
+  const packUrl = `${languagePackOrigin}/${packPath}`;
+  let packRequests = 0;
+  await page.route(packUrl, (route) => {
+    packRequests++;
+    return route.fulfill({
+      path: resolve(import.meta.dir, '../..', packPath),
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    });
+  });
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  const downloadLanguage = page.getByRole('button', { name: 'Download 简体中文', exact: true });
+  await expect(downloadLanguage).toBeVisible();
+  expect(packRequests).toBe(0);
+  await downloadLanguage.click();
+  const useLanguage = page.getByRole('button', { name: 'Use 简体中文', exact: true });
+  await expect(useLanguage).toBeEnabled();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await useLanguage.click();
+  await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '隐藏到系统托盘', exact: true })).toBeVisible();
+  expect(packRequests).toBe(1);
+  await page.getByRole('button', { name: '使用English', exact: true }).click();
+  await page.getByRole('link', { name: 'My projects', exact: true }).click();
+  await page.unroute(packUrl);
+  console.log('PASS: desktop language packs download manually, switch, and persist in WebView2.');
 
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name', { exact: true }).fill('Desktop lifecycle');

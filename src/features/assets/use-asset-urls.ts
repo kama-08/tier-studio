@@ -3,6 +3,7 @@ import { projects } from '@/app/services';
 import { useNotice } from '@/components/ui/notice';
 import { mapConcurrent } from '@/core/async-pool';
 import { thumbnailFor } from './thumbnails';
+import { translate } from '@/app/language';
 
 export function useAssetUrls(
   projectId: string,
@@ -34,7 +35,10 @@ export function useAssetUrls(
         if (!disposed)
           useNotice
             .getState()
-            .show(error instanceof Error ? error.message : 'Could not load project images.', true);
+            .show(
+              translate(error instanceof Error ? error.message : 'Could not load project images.'),
+              true,
+            );
       });
     return () => {
       disposed = true;

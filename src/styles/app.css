@@ -1425,6 +1425,39 @@ input:focus-visible {
   color: var(--color-secondary);
   line-height: 1.9;
 }
+.language-settings {
+  flex: 1;
+  min-width: 0;
+}
+.language-list {
+  display: grid;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.language-row {
+  border-top: 1px solid var(--color-line);
+}
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 48px;
+  padding: 3px 0;
+}
+.language-option button {
+  min-height: 44px;
+}
+.language-option button[aria-current='true'] {
+  color: var(--color-ink);
+  opacity: 1;
+}
+.language-settings .language-error {
+  color: var(--color-danger);
+  margin: 0 0 12px;
+}
 .appearance-settings {
   flex: 1;
   min-width: 0;

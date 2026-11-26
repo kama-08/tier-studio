@@ -2,6 +2,7 @@ import { ITEM_COLORS } from '@/core/project';
 import type { TierItem } from '@/core/schema';
 import type { Asset } from '@/services/storage/database';
 import { mapConcurrent } from '@/core/async-pool';
+import { translate } from '@/app/language';
 
 export async function importImages(
   files: File[],
@@ -10,8 +11,11 @@ export async function importImages(
   const supported = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
   for (const file of files) {
     if (!supported.has(file.type))
-      throw new Error(`${file.name}: choose a PNG, JPEG, WebP, or GIF image.`);
-    if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than 10 MB.`);
+      throw new Error(
+        translate('{name}: choose a PNG, JPEG, WebP, or GIF image.', { name: file.name }),
+      );
+    if (file.size > 10 * 1024 * 1024)
+      throw new Error(translate('{name} is larger than 10 MB.', { name: file.name }));
   }
   const imported = await mapConcurrent(files, 4, async (file, index) => {
     const url = URL.createObjectURL(file);

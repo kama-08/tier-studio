@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useEditorStore } from '../editor-store';
 import { useThemeStore } from '@/app/theme';
+import { useLanguageStore, useTranslation } from '@/app/language';
 
 export function ExportPreview({
   open,
@@ -25,6 +26,8 @@ export function ExportPreview({
   busy: boolean;
   onExport: () => void;
 }) {
+  const t = useTranslation();
+  const locale = useLanguageStore((state) => state.locale);
   const appearance = getAppearance(project);
   const [preview, setPreview] = useState<{
     url: string;
@@ -34,6 +37,7 @@ export function ExportPreview({
     project: Project;
     boardWidth: number;
     theme: string;
+    locale: string;
   } | null>(null);
   const [error, setError] = useState('');
   const [rendering, setRendering] = useState(false);
@@ -42,7 +46,10 @@ export function ExportPreview({
   const [editorWidth, setEditorWidth] = useState(0);
   const boardWidth = appearance.exportWidth || editorWidth;
   const ready =
-    preview?.project === project && preview?.boardWidth === boardWidth && preview?.theme === theme;
+    preview?.project === project &&
+    preview?.boardWidth === boardWidth &&
+    preview?.theme === theme &&
+    preview?.locale === locale;
 
   useEffect(() => {
     if (!open || !boardRef.current || appearance.exportWidth) return;
@@ -84,6 +91,7 @@ export function ExportPreview({
           project,
           boardWidth,
           theme,
+          locale,
         });
       })()
         .catch((cause: unknown) => {
@@ -99,14 +107,14 @@ export function ExportPreview({
       clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [open, project, boardRef, boardWidth, theme]);
+  }, [open, project, boardRef, boardWidth, theme, locale]);
 
   return (
-    <Dialog open={open} onClose={onClose} title="PNG export" className="export-dialog">
+    <Dialog open={open} onClose={onClose} title={t('PNG export')} className="export-dialog">
       <div className="export-controls">
         <div>
           <label className="field-label" htmlFor="png-board-width">
-            Board width
+            {t('Board width')}
           </label>
           <select
             id="png-board-width"
@@ -119,20 +127,22 @@ export function ExportPreview({
               })
             }
           >
-            <option value={0}>Match editor</option>
-            <option value={800}>800 px</option>
-            <option value={1200}>1,200 px</option>
-            <option value={1920}>1,920 px</option>
-            <option value={2560}>2,560 px</option>
-            <option value={4096}>4,096 px</option>
+            <option value={0}>{t('Match editor')}</option>
+            {[800, 1200, 1920, 2560, 4096].map((width) => (
+              <option key={width} value={width}>
+                {t('{width} px', { width: width.toLocaleString(locale) })}
+              </option>
+            ))}
             {![0, 800, 1200, 1920, 2560, 4096].includes(appearance.exportWidth) ? (
-              <option value={appearance.exportWidth}>{appearance.exportWidth} px</option>
+              <option value={appearance.exportWidth}>
+                {t('{width} px', { width: appearance.exportWidth })}
+              </option>
             ) : null}
           </select>
         </div>
         <div>
           <label className="field-label" htmlFor="png-resolution">
-            Resolution
+            {t('Resolution')}
           </label>
           <select
             id="png-resolution"
@@ -161,39 +171,48 @@ export function ExportPreview({
               })
             }
           />
-          Include title
+          {t('Include title')}
         </label>
       </div>
       <div className="export-preview" aria-busy={rendering}>
         {error ? (
-          <p role="alert">{error}</p>
+          <p role="alert">{t(error)}</p>
         ) : ready ? (
-          <img src={preview.url} alt="PNG export preview" />
+          <img src={preview.url} alt={t('PNG export preview')} />
         ) : (
-          <p>Preparing preview…</p>
+          <p>{t('Preparing preview…')}</p>
         )}
       </div>
       <output className="dialog-help">
         {error
           ? ''
           : rendering || !ready
-            ? 'Updating preview…'
+            ? t('Updating preview…')
             : preview && !error
-              ? `${preview.width.toLocaleString()} × ${preview.height.toLocaleString()} px${preview.reduced ? ' · resolution reduced to fit image limits' : ''}`
+              ? t(
+                  preview.reduced
+                    ? '{width} × {height} px · resolution reduced to fit image limits'
+                    : '{width} × {height} px',
+                  {
+                    width: preview.width.toLocaleString(locale),
+                    height: preview.height.toLocaleString(locale),
+                  },
+                )
               : ''}
       </output>
       <p className="dialog-help">
-        Fixed widths stay the same when you resize the editor. Find more export options in
-        Customize.
+        {t(
+          'Fixed widths stay the same when you resize the editor. Find more export options in Customize.',
+        )}
       </p>
       <div className="dialog-actions">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t('Close')}</Button>
         <Button
           variant="primary"
           disabled={busy || rendering || Boolean(error) || !ready}
           onClick={onExport}
         >
-          <ArrowDownToLine size={16} /> Download PNG
+          <ArrowDownToLine size={16} /> {t('Download PNG')}
         </Button>
       </div>
     </Dialog>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowUpRight, Copy, FolderOpen, Plus, Search, LayoutGrid, X, Trash2 } from 'lucide-react';
 import { projects, getFiles } from '@/app/services';
@@ -18,6 +18,7 @@ import {
   withProjectAssets,
 } from '@/services/storage/asset-lifetime';
 import { trackOperation } from '@/services/operations';
+import { translate, useLanguageStore, useTranslation } from '@/app/language';
 
 function MiniBoard({ project, hero = false }: { project: Project; hero?: boolean }) {
   const visibleItems = project.tiers.slice(0, 5).flatMap((tier) => tier.itemIds.slice(0, 6));
@@ -69,13 +70,15 @@ function ProjectCard({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslation();
+  const locale = useLanguageStore((state) => state.locale);
   return (
     <article className="project-card">
       <Link
         to="/projects/$projectId"
         params={{ projectId: project.id }}
         className="project-preview"
-        aria-label={`Open ${project.title}`}
+        aria-label={t('Open {title}', { title: project.title })}
       >
         <MiniBoard project={project} />
         <span className="preview-open">
@@ -95,7 +98,7 @@ function ProjectCard({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Duplicate ${project.title}`}
+              aria-label={t('Duplicate {title}', { title: project.title })}
               onClick={onDuplicate}
             >
               <Copy size={16} aria-hidden="true" />
@@ -103,7 +106,7 @@ function ProjectCard({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Delete ${project.title}`}
+              aria-label={t('Delete {title}', { title: project.title })}
               onClick={onDelete}
             >
               <Trash2 size={16} aria-hidden="true" />
@@ -111,9 +114,9 @@ function ProjectCard({
           </div>
         </div>
         <p className="project-meta">
-          {Object.keys(project.items).length} items <span>·</span> {countRanked(project)} ranked{' '}
-          <span>·</span>{' '}
-          {new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(
+          {t('{count} items', { count: Object.keys(project.items).length })} <span>·</span>{' '}
+          {t('{count} ranked', { count: countRanked(project) })} <span>·</span>{' '}
+          {new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(
             project.updatedAt,
           )}
         </p>
@@ -123,10 +126,11 @@ function ProjectCard({
 }
 
 export function ProjectLibrary() {
+  const t = useTranslation();
   const navigate = useNavigate();
   const [library, setLibrary] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sample] = useState(createSampleProject);
+  const sample = useMemo(() => createSampleProject(t), [t]);
   const [search, setSearch] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -156,7 +160,10 @@ export function ProjectLibrary() {
         if (!canceled) void cleanup();
       })
       .catch((error: unknown) =>
-        show(error instanceof Error ? error.message : 'Could not load your projects.', true),
+        show(
+          translate(error instanceof Error ? error.message : 'Could not load your projects.'),
+          true,
+        ),
       )
       .finally(() => {
         if (!canceled) setLoading(false);
@@ -173,7 +180,7 @@ export function ProjectLibrary() {
       await trackOperation(() => projects.save(project));
       await navigate({ to: '/projects/$projectId', params: { projectId: project.id } });
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not create this project.', true);
+      show(t(error instanceof Error ? error.message : 'Could not create this project.'), true);
     } finally {
       setBusy(false);
     }
@@ -191,10 +198,10 @@ export function ProjectLibrary() {
         const copy = copyImportedProject(imported.project, imported.assets);
         await projects.importProject(copy.project, copy.assets);
         await navigate({ to: '/projects/$projectId', params: { projectId: copy.project.id } });
-        show('Project imported. Make it your own.');
+        show(t('Project imported. Make it your own.'));
       });
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not import this project.', true);
+      show(t(error instanceof Error ? error.message : 'Could not import this project.'), true);
     } finally {
       setBusy(false);
     }
@@ -211,14 +218,14 @@ export function ProjectLibrary() {
             latest,
             await projects.assets(project.id, assetIdsForItems(latest)),
           );
-          copy.project.title = `${project.title.slice(0, 150)} (copy)`;
+          copy.project.title = t('{title} (copy)', { title: project.title.slice(0, 150) });
           await projects.importProject(copy.project, copy.assets);
           setLibrary(await projects.list());
-          show('Project duplicated.');
+          show(t('Project duplicated.'));
         }),
       );
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not duplicate this project.', true);
+      show(t(error instanceof Error ? error.message : 'Could not duplicate this project.'), true);
     }
   }
 
@@ -229,9 +236,9 @@ export function ProjectLibrary() {
       await trackOperation(() => deleteStoredProject(deleting.id));
       setLibrary(await projects.list());
       setDeleting(null);
-      show('Project deleted.');
+      show(t('Project deleted.'));
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not delete this project.', true);
+      show(t(error instanceof Error ? error.message : 'Could not delete this project.'), true);
     } finally {
       setBusy(false);
     }
@@ -243,12 +250,12 @@ export function ProjectLibrary() {
     <section className="sample-panel" aria-labelledby="sample-heading">
       <div className="sample-copy">
         <span className="sample-label">
-          <LayoutGrid size={14} aria-hidden="true" /> Sample board
+          <LayoutGrid size={14} aria-hidden="true" /> {t('Sample board')}
         </span>
-        <h2 id="sample-heading">Start a tier list</h2>
-        <p>Explore a ready-made ranking, or create a blank project and make it yours.</p>
-        <Button onClick={() => void openNew(createSampleProject())} disabled={busy}>
-          Try the sample <ArrowUpRight size={16} aria-hidden="true" />
+        <h2 id="sample-heading">{t('Start a tier list')}</h2>
+        <p>{t('Explore a ready-made ranking, or create a blank project and make it yours.')}</p>
+        <Button onClick={() => void openNew(createSampleProject(t))} disabled={busy}>
+          {t('Try the sample')} <ArrowUpRight size={16} aria-hidden="true" />
         </Button>
       </div>
       <div className="sample-art" aria-hidden="true">
@@ -257,7 +264,7 @@ export function ProjectLibrary() {
             <span className="sample-board-mark">
               <LayoutGrid size={15} />
             </span>{' '}
-            The little things
+            {t('The little things')}
           </div>
           <MiniBoard project={sample} hero />
         </div>
@@ -269,7 +276,7 @@ export function ProjectLibrary() {
       <header className="page-topbar">
         <div className="topbar-leading">
           <SidebarToggle />
-          <span>Workspace</span>
+          <span>{t('Workspace')}</span>
         </div>
         <div className="topbar-actions">
           <ThemeToggle />
@@ -278,12 +285,12 @@ export function ProjectLibrary() {
       <div className="library-page">
         <div className="workspace-heading">
           <div>
-            <h1>My projects</h1>
-            <p>Pick up a ranking or start something new.</p>
+            <h1>{t('My projects')}</h1>
+            <p>{t('Pick up a ranking or start something new.')}</p>
           </div>
           <div className="workspace-actions">
             <Button onClick={() => void importFile()} disabled={busy}>
-              <FolderOpen size={17} aria-hidden="true" /> Import project
+              <FolderOpen size={17} aria-hidden="true" /> {t('Import project')}
             </Button>
             <Button
               variant="primary"
@@ -293,20 +300,24 @@ export function ProjectLibrary() {
               }}
               disabled={busy}
             >
-              <Plus size={17} aria-hidden="true" /> New project
+              <Plus size={17} aria-hidden="true" /> {t('New project')}
             </Button>
           </div>
         </div>
         <section aria-labelledby="projects-heading">
           <div className="library-toolbar">
             <div className="flex items-center gap-3">
-              <h2 id="projects-heading">Library</h2>
+              <h2 id="projects-heading">{t('Library')}</h2>
               <output className="count-badge">
-                {filtered.length}
+                <span aria-hidden="true">{filtered.length}</span>
                 <span className="sr-only">
-                  {' '}
-                  {filtered.length === 1 ? 'project' : 'projects'}
-                  {query ? ' found' : ''}
+                  {filtered.length === 1
+                    ? query
+                      ? t('1 project found')
+                      : t('1 project')
+                    : query
+                      ? t('{count} projects found', { count: filtered.length })
+                      : t('{count} projects', { count: filtered.length })}
                 </span>
               </output>
             </div>
@@ -314,7 +325,7 @@ export function ProjectLibrary() {
               <div className="search-field">
                 <Search size={16} aria-hidden="true" />
                 <label className="sr-only" htmlFor="project-search">
-                  Search projects
+                  {t('Search projects')}
                 </label>
                 <input
                   ref={searchInput}
@@ -322,13 +333,13 @@ export function ProjectLibrary() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search projects…"
+                  placeholder={t('Search projects…')}
                 />
                 {search ? (
                   <button
                     type="button"
                     className="clear-search"
-                    aria-label="Clear search"
+                    aria-label={t('Clear search')}
                     onClick={() => {
                       setSearch('');
                       searchInput.current?.focus();
@@ -341,14 +352,14 @@ export function ProjectLibrary() {
             ) : null}
           </div>
           {loading ? (
-            <output className="empty-library">Loading projects…</output>
+            <output className="empty-library">{t('Loading projects…')}</output>
           ) : library.length === 0 ? (
             samplePanel
           ) : filtered.length === 0 ? (
             <div className="empty-library">
               <Search size={26} aria-hidden="true" />
-              <h3>No projects found</h3>
-              <p>Try a different name or clear your search.</p>
+              <h3>{t('No projects found')}</h3>
+              <p>{t('Try a different name or clear your search.')}</p>
             </div>
           ) : (
             <div className="project-grid">
@@ -364,29 +375,29 @@ export function ProjectLibrary() {
           )}
         </section>
       </div>
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="New project">
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('New project')}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void openNew(createProject(name.trim() || 'Untitled ranking'));
+            void openNew(createProject(name.trim() || t('Untitled ranking')));
           }}
         >
           <label className="field-label" htmlFor="project-name">
-            Project name
+            {t('Project name')}
           </label>
           <input
             id="project-name"
             className="text-input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Favorite albums"
+            placeholder={t('e.g. Favorite albums')}
             maxLength={160}
           />
-          <p className="dialog-help">Start with five tiers. Change everything as you go.</p>
+          <p className="dialog-help">{t('Start with five tiers. Change everything as you go.')}</p>
           <div className="dialog-actions">
-            <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button onClick={() => setCreateOpen(false)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={busy}>
-              <Plus size={16} /> Create project
+              <Plus size={16} /> {t('Create project')}
             </Button>
           </div>
         </form>
@@ -394,16 +405,18 @@ export function ProjectLibrary() {
       <Dialog
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
-        title="Delete this project?"
+        title={t('Delete this project?')}
       >
         <p className="text-secondary">
-          “{deleting?.title}” and its images will be removed from this device. Export a project file
-          first if you want to keep a copy.
+          {t(
+            '“{title}” and its images will be removed from this device. Export a project file first if you want to keep a copy.',
+            { title: deleting?.title ?? '' },
+          )}
         </p>
         <div className="dialog-actions">
-          <Button onClick={() => setDeleting(null)}>Keep project</Button>
+          <Button onClick={() => setDeleting(null)}>{t('Keep project')}</Button>
           <Button variant="danger" disabled={busy} onClick={() => void deleteProject()}>
-            Delete project
+            {t('Delete project')}
           </Button>
         </div>
       </Dialog>

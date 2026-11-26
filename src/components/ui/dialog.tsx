@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './button';
 import { DesktopTitlebarHost } from '@/components/layout/desktop-frame';
+import { useTranslation } from '@/app/language';
 
 export function Dialog({
   open,
@@ -18,6 +19,7 @@ export function Dialog({
   className?: string;
   dismissible?: boolean;
 }) {
+  const t = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !ref.current?.open) {
@@ -41,7 +43,7 @@ export function Dialog({
       <div className="mb-6 flex items-center justify-between gap-4">
         <h2 className="font-display text-2xl">{title}</h2>
         {dismissible ? (
-          <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={onClose}>
+          <Button variant="ghost" size="icon" aria-label={t('Close dialog')} onClick={onClose}>
             <X size={18} />
           </Button>
         ) : null}

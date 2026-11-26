@@ -26,7 +26,8 @@ pub fn run() {
             desktop::quit_ready,
             desktop::complete_quit,
             desktop::cancel_quit,
-            desktop::desktop_updates_enabled
+            desktop::desktop_updates_enabled,
+            desktop::set_tray_labels
         ])
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             desktop::show_main_window(app);

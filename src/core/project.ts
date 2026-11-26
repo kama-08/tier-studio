@@ -24,9 +24,9 @@ export function createProject(title = 'Untitled ranking'): Project {
   };
 }
 
-export function createSampleProject(): Project {
-  const project = createProject('The little things');
-  project.description = 'An entirely subjective ranking of everyday joys.';
+export function createSampleProject(t: (text: string) => string = (text) => text): Project {
+  const project = createProject(t('The little things'));
+  project.description = t('An entirely subjective ranking of everyday joys.');
   const names = [
     'Slow mornings',
     'Fresh coffee',
@@ -43,7 +43,7 @@ export function createSampleProject(): Project {
   ];
   names.forEach((name, index) => {
     const id = crypto.randomUUID();
-    project.items[id] = { id, name, color: ITEM_COLORS[index % ITEM_COLORS.length] };
+    project.items[id] = { id, name: t(name), color: ITEM_COLORS[index % ITEM_COLORS.length] };
     if (index < 2) project.tiers[0].itemIds.push(id);
     else if (index < 5) project.tiers[1].itemIds.push(id);
     else if (index < 7) project.tiers[2].itemIds.push(id);

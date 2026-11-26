@@ -4,8 +4,10 @@ import { isDesktop } from '@/app/services';
 import { watchWebUpdates } from '@/app/web-updates';
 import { flushEditor } from '@/features/editor/editor-store';
 import { Button } from './button';
+import { useTranslation } from '@/app/language';
 
 export function WebUpdatePrompt() {
+  const t = useTranslation();
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,19 +45,19 @@ export function WebUpdatePrompt() {
 
   if (!registration) return null;
   return (
-    <section className="update-notice" aria-label="Application update" aria-busy={updating}>
+    <section className="update-notice" aria-label={t('Application update')} aria-busy={updating}>
       <output className="update-notice-heading">
         <RefreshCw size={16} aria-hidden="true" />
-        <strong>New version available</strong>
+        <strong>{t('New version available')}</strong>
       </output>
-      <p>Update when you’re ready. Your project will be saved before reloading.</p>
-      {error ? <p role="alert">{error}</p> : null}
+      <p>{t('Update when you’re ready. Your project will be saved before reloading.')}</p>
+      {error ? <p role="alert">{t(error)}</p> : null}
       <div className="update-notice-actions">
         <Button variant="primary" size="sm" disabled={updating} onClick={() => void applyUpdate()}>
-          {updating ? 'Updating…' : 'Update now'}
+          {updating ? t('Updating…') : t('Update now')}
         </Button>
         <Button variant="ghost" size="sm" disabled={updating} onClick={() => setRegistration(null)}>
-          Later
+          {t('Later')}
         </Button>
       </div>
     </section>

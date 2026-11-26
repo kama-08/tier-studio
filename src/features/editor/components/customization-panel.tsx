@@ -11,6 +11,7 @@ import {
 } from '@/services/storage/style-presets';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { useTranslation } from '@/app/language';
 
 function RangeControl({
   label,
@@ -27,6 +28,7 @@ function RangeControl({
   onPreview: (value: number) => void;
   onCommit: (value: number) => void;
 }) {
+  const t = useTranslation();
   const pending = useRef<number | null>(null);
   function finish() {
     if (pending.current === null) return;
@@ -38,7 +40,9 @@ function RangeControl({
     <label className="style-range">
       <span>
         {label}
-        <output>{value} px</output>
+        <output>
+          {value} {t('px')}
+        </output>
       </span>
       <input
         type="range"
@@ -107,6 +111,7 @@ export function CustomizationPanel({
   onStyle: (style: BoardStyle) => void;
   onPalette: (colors: string[]) => void;
 }) {
+  const t = useTranslation();
   const appearance = getAppearance(project);
   const [initialPresets] = useState(() => {
     try {
@@ -129,7 +134,7 @@ export function CustomizationPanel({
     return (
       <RangeControl
         key={key}
-        label={label}
+        label={t(label)}
         value={appearance[key] as number}
         min={min}
         max={max}
@@ -139,9 +144,9 @@ export function CustomizationPanel({
     );
   }
   return (
-    <Dialog open={open} onClose={onClose} title="Customize list" className="customize-dialog">
-      <p className="style-intro">Changes preview live and save with this project.</p>
-      <Section title="Style presets">
+    <Dialog open={open} onClose={onClose} title={t('Customize list')} className="customize-dialog">
+      <p className="style-intro">{t('Changes preview live and save with this project.')}</p>
+      <Section title={t('Style presets')}>
         <div className="style-preset-grid">
           {STYLE_PRESETS.map((preset) => (
             <button
@@ -158,23 +163,23 @@ export function CustomizationPanel({
                 <i />
                 <i />
               </span>
-              <strong>{preset.name}</strong>
-              <small>{preset.description}</small>
+              <strong>{t(preset.name)}</strong>
+              <small>{t(preset.description)}</small>
             </button>
           ))}
         </div>
       </Section>
-      <Section title="Items and spacing">
+      <Section title={t('Items and spacing')}>
         {range('itemSize', 'Item size', 48, 160)}
         {range('itemGap', 'Item spacing', 0, 24)}
         {range('tierPadding', 'Tier padding', 0, 32)}
       </Section>
-      <Section title="Tier labels">
+      <Section title={t('Tier labels')}>
         {range('labelWidth', 'Label width', 48, 200)}
         {range('labelFontSize', 'Label font size', 12, 40)}
         <div className="style-choice-row">
-          <span>Alignment</span>
-          <fieldset className="style-segments" aria-label="Label alignment">
+          <span>{t('Alignment')}</span>
+          <fieldset className="style-segments" aria-label={t('Label alignment')}>
             {(
               [
                 { value: 'left', Icon: AlignLeft },
@@ -185,7 +190,13 @@ export function CustomizationPanel({
               <button
                 key={value}
                 type="button"
-                aria-label={`Align labels ${value}`}
+                aria-label={
+                  value === 'left'
+                    ? t('Align labels left')
+                    : value === 'center'
+                      ? t('Align labels center')
+                      : t('Align labels right')
+                }
                 aria-pressed={appearance.labelAlign === value}
                 onClick={() => change('labelAlign', value)}
               >
@@ -195,19 +206,19 @@ export function CustomizationPanel({
           </fieldset>
         </div>
         <Toggle
-          label="Bold labels"
+          label={t('Bold labels')}
           checked={appearance.labelBold}
           onChange={(value) => change('labelBold', value)}
         />
       </Section>
-      <Section title="Board">
+      <Section title={t('Board')}>
         <div className="style-palettes">
           {COLOR_PALETTES.map((palette) => (
             <button
               key={palette.name}
               type="button"
               className="style-palette"
-              aria-label={`Use ${palette.name} colors`}
+              aria-label={t('Use {palette} colors', { palette: t(palette.name) })}
               onClick={() => onPalette(palette.colors)}
             >
               <span aria-hidden="true">
@@ -215,85 +226,86 @@ export function CustomizationPanel({
                   <i key={color} style={{ background: color }} />
                 ))}
               </span>
-              {palette.name}
+              {t(palette.name)}
             </button>
           ))}
         </div>
         <Toggle
-          label="Tint rows with tier colors"
+          label={t('Tint rows with tier colors')}
           checked={appearance.rowTint}
           onChange={(value) => change('rowTint', value)}
         />
         <label className="style-choice-row">
-          <span>Row borders</span>
+          <span>{t('Row borders')}</span>
           <select
-            aria-label="Row borders"
+            aria-label={t('Row borders')}
             value={appearance.borderStyle}
             onChange={(event) =>
               change('borderStyle', event.target.value as Appearance['borderStyle'])
             }
           >
-            <option value="none">None</option>
-            <option value="solid">Solid</option>
-            <option value="dashed">Dashed</option>
+            <option value="none">{t('None')}</option>
+            <option value="solid">{t('Solid')}</option>
+            <option value="dashed">{t('Dashed')}</option>
           </select>
         </label>
         {range('tierGap', 'Tier spacing', 0, 24)}
       </Section>
-      <Section title="Image appearance">
+      <Section title={t('Image appearance')}>
         <label className="style-choice-row">
-          <span>Image fitting</span>
+          <span>{t('Image fitting')}</span>
           <select
-            aria-label="Image fitting"
+            aria-label={t('Image fitting')}
             value={appearance.imageFit}
             onChange={(event) => change('imageFit', event.target.value as Appearance['imageFit'])}
           >
-            <option value="cover">Crop to fill</option>
-            <option value="contain">Fit entire image</option>
+            <option value="cover">{t('Crop to fill')}</option>
+            <option value="contain">{t('Fit entire image')}</option>
           </select>
         </label>
         {range('itemRadius', 'Corner radius', 0, 32)}
         {project.itemShape === 'circle' ? (
-          <p className="style-help">Circle shapes keep circular corners.</p>
+          <p className="style-help">{t('Circle shapes keep circular corners.')}</p>
         ) : null}
         <Toggle
-          label="Item borders"
+          label={t('Item borders')}
           checked={appearance.itemBorder}
           onChange={(value) => change('itemBorder', value)}
         />
         <Toggle
-          label="Item shadows"
+          label={t('Item shadows')}
           checked={appearance.itemShadow}
           onChange={(value) => change('itemShadow', value)}
         />
       </Section>
-      <Section title="PNG export">
-        <p className="style-help">Choose what appears in the exported image.</p>
+      <Section title={t('PNG export')}>
+        <p className="style-help">{t('Choose what appears in the exported image.')}</p>
         <Toggle
-          label="Include title"
+          label={t('Include title')}
           checked={appearance.exportTitle}
           onChange={(value) => change('exportTitle', value)}
         />
         <Toggle
-          label="Include Unranked"
+          label={t('Include Unranked')}
           checked={appearance.exportUnranked}
           onChange={(value) => change('exportUnranked', value)}
         />
         <Toggle
-          label="Include footer"
+          label={t('Include footer')}
           checked={appearance.exportFooter}
           onChange={(value) => change('exportFooter', value)}
         />
         <Toggle
-          label="Transparent background"
+          label={t('Transparent background')}
           checked={appearance.exportTransparent}
           onChange={(value) => change('exportTransparent', value)}
         />
       </Section>
-      <Section title="Your saved styles">
+      <Section title={t('Your saved styles')}>
         <p className="style-help">
-          Reuse colors, shape, layout, and export options across projects on this device. Saving the
-          same name replaces that style.
+          {t(
+            'Reuse colors, shape, layout, and export options across projects on this device. Saving the same name replaces that style.',
+          )}
         </p>
         <form
           className="style-save-form"
@@ -317,15 +329,15 @@ export function CustomizationPanel({
         >
           <input
             className="text-input"
-            aria-label="Style name"
-            placeholder="Style name"
+            aria-label={t('Style name')}
+            placeholder={t('Style name')}
             maxLength={40}
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
           <Button size="sm" type="submit" disabled={!name.trim()}>
-            <Save size={14} /> Save style
+            <Save size={14} /> {t('Save style')}
           </Button>
         </form>
         <div className="saved-style-list">
@@ -335,7 +347,7 @@ export function CustomizationPanel({
                 type="button"
                 onClick={() => {
                   onStyle(preset.style);
-                  setMessage(`Applied ${preset.name}.`);
+                  setMessage(t('Applied {name}.', { name: preset.name }));
                 }}
               >
                 {preset.name}
@@ -343,7 +355,7 @@ export function CustomizationPanel({
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label={`Delete style ${preset.name}`}
+                aria-label={t('Delete style {name}', { name: preset.name })}
                 onClick={() => {
                   try {
                     setPresets(deleteStylePreset(preset.id));
@@ -359,19 +371,19 @@ export function CustomizationPanel({
             </div>
           ))}
         </div>
-        {message ? <output className="style-help">{message}</output> : null}
+        {message ? <output className="style-help">{t(message)}</output> : null}
         {error ? (
           <p role="alert" className="text-danger">
-            {error}
+            {t(error)}
           </p>
         ) : null}
       </Section>
       <div className="style-panel-actions">
         <Button variant="ghost" onClick={() => onStyle(STYLE_PRESETS[1].style)}>
-          <RotateCcw size={15} /> Reset style
+          <RotateCcw size={15} /> {t('Reset style')}
         </Button>
         <Button variant="primary" onClick={onClose}>
-          <Check size={15} /> Done
+          <Check size={15} /> {t('Done')}
         </Button>
       </div>
     </Dialog>

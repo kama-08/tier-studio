@@ -4,6 +4,7 @@ import type { Asset } from '@/services/storage/database';
 import type { BoardExportLayout } from './board-layout';
 import { wrapText } from './text-layout';
 import { mapConcurrent } from '@/core/async-pool';
+import { useLanguageStore } from '@/app/language';
 
 type Rect = { x: number; y: number; width: number; height: number };
 type Box = Rect & { style: BoardExportLayout['tiers'][number]['style'] };
@@ -33,6 +34,7 @@ export async function renderProjectPng(
   layout: BoardExportLayout,
   requestedScale: number = getAppearance(project).exportScale,
 ): Promise<Uint8Array> {
+  const { t } = useLanguageStore.getState();
   const appearance = getAppearance(project);
   const { colors } = layout;
   const { scale, width, height } = outputDimensions(layout, requestedScale);
@@ -223,7 +225,7 @@ export async function renderProjectPng(
       context.font = '600 13px system-ui';
       context.textAlign = 'left';
       context.fillText(
-        `Unranked · ${project.unranked.length}`,
+        t('Unranked · {count}', { count: project.unranked.length }),
         pool.heading.x,
         pool.heading.y + 13,
       );
@@ -239,7 +241,7 @@ export async function renderProjectPng(
       context.textAlign = 'left';
       context.font = '12px system-ui';
       context.fillStyle = colors.secondary;
-      context.fillText('Made with Tier Studio', 24, layout.height - 16);
+      context.fillText(t('Made with Tier Studio'), 24, layout.height - 16);
     }
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(

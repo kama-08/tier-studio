@@ -13,10 +13,12 @@ import { Copy, Minus, Square, X } from 'lucide-react';
 import { useNotice } from '@/components/ui/notice';
 import { DesktopQuitGuard } from './desktop-quit-guard';
 import { DesktopUpdatePrompt } from './desktop-update-prompt';
+import { useTranslation } from '@/app/language';
 
 const TitlebarHostContext = createContext<((host: HTMLElement) => () => void) | null>(null);
 
 export function DesktopFrame({ children }: { children: ReactNode }) {
+  const t = useTranslation();
   const [host, setHost] = useState<HTMLElement | null>(null);
   const hosts = useRef<HTMLElement[]>([]);
   const registerHost = useCallback((element: HTMLElement) => {
@@ -29,6 +31,14 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   }, []);
   const [maximized, setMaximized] = useState(false);
   const [focused, setFocused] = useState(true);
+  const showLabel = t('Show Tier Studio');
+  const quitLabel = t('Quit Tier Studio');
+
+  useEffect(() => {
+    void import('@tauri-apps/api/core')
+      .then(({ invoke }) => invoke('set_tray_labels', { show: showLabel, quit: quitLabel }))
+      .catch((error) => console.error('Could not set tray labels.', error));
+  }, [showLabel, quitLabel]);
 
   useEffect(() => {
     let disposed = false;
@@ -79,12 +89,12 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
       if (action === 'toggleMaximize') setMaximized(await window.isMaximized());
     } catch (error) {
       console.error('Could not control the desktop window.', error);
-      useNotice.getState().show('Could not control the window. Please try again.', true);
+      useNotice.getState().show(t('Could not control the window. Please try again.'), true);
     }
   }
 
   const titlebar = (
-    <header className="desktop-titlebar" aria-label="Window title bar" data-focused={focused}>
+    <header className="desktop-titlebar" aria-label={t('Window title bar')} data-focused={focused}>
       <div className="desktop-titlebar-drag" data-tauri-drag-region>
         <img src="/icon.svg" width="18" height="18" alt="" draggable={false} />
         <span>Tier Studio</span>
@@ -92,16 +102,16 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
       <div className="desktop-window-controls">
         <button
           type="button"
-          aria-label="Minimize window"
-          title="Minimize"
+          aria-label={t('Minimize window')}
+          title={t('Minimize')}
           onClick={() => void run('minimize')}
         >
           <Minus size={14} strokeWidth={1.5} aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label={maximized ? 'Restore window' : 'Maximize window'}
-          title={maximized ? 'Restore' : 'Maximize'}
+          aria-label={maximized ? t('Restore window') : t('Maximize window')}
+          title={maximized ? t('Restore') : t('Maximize')}
           onClick={() => void run('toggleMaximize')}
         >
           {maximized ? (
@@ -113,8 +123,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         <button
           type="button"
           className="desktop-window-close"
-          aria-label="Hide to tray"
-          title="Hide to tray"
+          aria-label={t('Hide to tray')}
+          title={t('Hide to tray')}
           onClick={() => void run('close')}
         >
           <X size={16} strokeWidth={1.5} aria-hidden="true" />

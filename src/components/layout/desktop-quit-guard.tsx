@@ -5,8 +5,10 @@ import { saveBeforeDesktopExit } from '@/platform/desktop-shutdown';
 import { isInstallingDesktopUpdate, useDesktopUpdates } from '@/app/desktop-updates';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/app/language';
 
 export function DesktopQuitGuard() {
+  const t = useTranslation();
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
   const [error, setError] = useState('');
   const inFlight = useRef(false);
@@ -54,26 +56,28 @@ export function DesktopQuitGuard() {
   return (
     <Dialog
       open={status !== 'idle'}
-      title={status === 'error' ? 'Your changes haven’t saved' : 'Saving before quitting…'}
+      title={status === 'error' ? t('Your changes haven’t saved') : t('Saving before quitting…')}
       onClose={() => {
         if (status === 'error') setStatus('idle');
       }}
     >
       {status === 'error' ? (
         <>
-          <p role="alert">{error}</p>
+          <p role="alert">{t(error)}</p>
           <p className="dialog-help">
-            Stay in the app to save a project copy or resolve the error.
+            {t('Stay in the app to save a project copy or resolve the error.')}
           </p>
           <div className="dialog-actions">
-            <Button onClick={() => setStatus('idle')}>Stay in app</Button>
+            <Button onClick={() => setStatus('idle')}>{t('Stay in app')}</Button>
             <Button variant="primary" onClick={() => void quit()}>
-              Retry and quit
+              {t('Retry and quit')}
             </Button>
           </div>
         </>
       ) : (
-        <p className="text-secondary">Waiting for your files and latest edits to finish saving.</p>
+        <p className="text-secondary">
+          {t('Waiting for your files and latest edits to finish saving.')}
+        </p>
       )}
     </Dialog>
   );

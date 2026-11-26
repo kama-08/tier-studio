@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from '@tanstack/react-router';
 import {
   ArrowDownToLine,
@@ -37,8 +37,10 @@ import { ItemShapePicker } from './item-shape-picker';
 import { CustomizationPanel } from './customization-panel';
 import type { Appearance } from '@/core/appearance';
 import { ExportPreview } from './export-preview';
+import { useTranslation } from '@/app/language';
 
 export function ProjectEditor({ initialProject }: { initialProject: Project }) {
+  const t = useTranslation();
   const navigate = useNavigate();
   const history = useEditorStore((state) => state.history);
   const execute = useEditorStore((state) => state.execute);
@@ -125,7 +127,6 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
     };
   }, [undo, redo]);
 
-  const onItemOptions = useCallback((item: TierItem) => setItemOptions(item), []);
   function onTierEdit(id: string) {
     const tier = project.tiers.find((entry) => entry.id === id);
     if (tier) setTierEdit({ id, label: tier.label, color: tier.color });
@@ -143,10 +144,11 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         if (useEditorStore.getState().history?.document.id !== project.id) return;
         execute({ type: 'add-items', items: imported.items });
         setAssetRevision((revision) => revision + 1);
-        show(`${imported.items.length} ${imported.items.length === 1 ? 'image' : 'images'} added.`);
+        const count = imported.items.length;
+        show(count === 1 ? t('1 image added.') : t('{count} images added.', { count }));
       });
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not import your images.', true);
+      show(t(error instanceof Error ? error.message : 'Could not import your images.'), true);
     } finally {
       setBusy(null);
       if (fileInput.current) fileInput.current.value = '';
@@ -178,10 +180,10 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
           bytes,
           kind,
         );
-        if (saved) show(kind === 'project' ? 'Project file saved.' : 'PNG exported.');
+        if (saved) show(kind === 'project' ? t('Project file saved.') : t('PNG exported.'));
       });
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not export this project.', true);
+      show(t(error instanceof Error ? error.message : 'Could not export this project.'), true);
     } finally {
       setBusy(null);
     }
@@ -201,7 +203,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         await navigate({ to: '/' });
       } else useEditorStore.getState().open(latest);
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not reload this project.', true);
+      show(t(error instanceof Error ? error.message : 'Could not reload this project.'), true);
     }
   }
 
@@ -213,7 +215,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             <h1 className="sr-only">{project.title}</h1>
             <input
               className="project-title-input"
-              aria-label="Project title"
+              aria-label={t('Project title')}
               disabled={conflict}
               key={`${project.id}-title-${project.title}`}
               defaultValue={project.title}
@@ -229,38 +231,38 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             <output
               className="save-indicator"
               data-save={saveStatus}
-              title={saveStatus === 'saved' ? 'All changes saved' : undefined}
+              title={saveStatus === 'saved' ? t('All changes saved') : undefined}
             >
               {saveStatus === 'saved' ? (
                 <>
                   <Check aria-hidden="true" size={16} />
-                  <span className="sr-only">All changes saved</span>
+                  <span className="sr-only">{t('All changes saved')}</span>
                 </>
               ) : saveStatus === 'saving' ? (
                 <>
                   <LoaderCircle aria-hidden="true" size={14} className="animate-spin" />
-                  Saving…
+                  {t('Saving…')}
                 </>
               ) : (
-                'Could not save'
+                t('Could not save')
               )}
             </output>
           </div>
           <div className="editor-export-actions">
             <Button disabled={Boolean(busy)} onClick={() => void exportFile('project')}>
-              <Save aria-hidden="true" size={16} /> Save project
+              <Save aria-hidden="true" size={16} /> {t('Save project')}
             </Button>
             <Button
               variant="primary"
               disabled={Boolean(busy)}
               onClick={() => void exportFile('image')}
             >
-              <ArrowDownToLine aria-hidden="true" size={16} /> Export PNG
+              <ArrowDownToLine aria-hidden="true" size={16} /> {t('Export PNG')}
             </Button>
             <Button
               size="icon"
-              aria-label="Preview PNG export"
-              title="Preview and export options"
+              aria-label={t('Preview PNG export')}
+              title={t('Preview and export options')}
               disabled={Boolean(busy) || conflict}
               onClick={() => setExportOpen(true)}
             >
@@ -270,23 +272,23 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         </header>
         {saveError ? (
           <div role="alert" className="save-error-banner">
-            <p>Your latest changes haven’t saved: {saveError}</p>
+            <p>{t('Your latest changes haven’t saved: {error}', { error: t(saveError) })}</p>
             {conflict ? (
               <>
                 <Button onClick={() => void exportFile('project')} disabled={Boolean(busy)}>
-                  Save project copy
+                  {t('Save project copy')}
                 </Button>
-                <Button onClick={() => void reloadLatest()}>Reload latest</Button>
+                <Button onClick={() => void reloadLatest()}>{t('Reload latest')}</Button>
               </>
             ) : (
               <Button onClick={() => useEditorStore.getState().retrySave()}>
-                Try saving again
+                {t('Try saving again')}
               </Button>
             )}
           </div>
         ) : null}
         <fieldset className="editor-toolbar">
-          <legend className="sr-only">Board tools</legend>
+          <legend className="sr-only">{t('Board tools')}</legend>
           <div className="toolbar-main">
             <SidebarToggle />
             <Button
@@ -295,7 +297,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               onClick={() => fileInput.current?.click()}
               disabled={conflict || Boolean(busy)}
             >
-              <ImagePlus aria-hidden="true" size={16} /> Add images
+              <ImagePlus aria-hidden="true" size={16} /> {t('Add images')}
             </Button>
             <Button
               className="toolbar-add-item"
@@ -306,7 +308,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               }}
               disabled={conflict || itemCount >= 2000}
             >
-              <Type aria-hidden="true" size={16} /> Text item
+              <Type aria-hidden="true" size={16} /> {t('Text item')}
             </Button>
             <ItemShapePicker
               value={project.itemShape ?? 'square'}
@@ -320,13 +322,13 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               disabled={conflict || Boolean(busy)}
               onClick={() => setCustomizeOpen(true)}
             >
-              <SlidersHorizontal aria-hidden="true" size={16} /> Customize
+              <SlidersHorizontal aria-hidden="true" size={16} /> {t('Customize')}
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Undo"
-              title="Undo (Ctrl/⌘ Z)"
+              aria-label={t('Undo')}
+              title={t('Undo (Ctrl/⌘ Z)')}
               disabled={conflict || !history?.past.length}
               onClick={undo}
             >
@@ -335,8 +337,8 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Redo"
-              title="Redo (Ctrl/⌘ Shift Z)"
+              aria-label={t('Redo')}
+              title={t('Redo (Ctrl/⌘ Shift Z)')}
               disabled={conflict || !history?.future.length}
               onClick={redo}
             >
@@ -345,13 +347,13 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
           </div>
           <div className="toolbar-summary">
             <output>
-              {rankedCount} / {itemCount} ranked
+              {t('{ranked} / {total} ranked', { ranked: rankedCount, total: itemCount })}
             </output>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Reset ranking"
-              title="Move all items to Unranked"
+              aria-label={t('Reset ranking')}
+              title={t('Move all items to Unranked')}
               disabled={conflict || !rankedCount}
               onClick={() => setResetOpen(true)}
             >
@@ -365,12 +367,12 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                 execute({
                   type: 'add-tier',
                   id: crypto.randomUUID(),
-                  label: 'New tier',
+                  label: t('New tier'),
                   color: TIER_COLORS[project.tiers.length % TIER_COLORS.length],
                 })
               }
             >
-              <Plus size={16} aria-hidden="true" /> Add a tier
+              <Plus size={16} aria-hidden="true" /> {t('Add a tier')}
             </Button>
           </div>
         </fieldset>
@@ -380,7 +382,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
           multiple
-          aria-label="Choose images"
+          aria-label={t('Choose images')}
           onChange={(event) => void addImages(Array.from(event.target.files ?? []))}
         />
         <div inert={conflict} className="editor-board-content">
@@ -389,7 +391,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             project={project}
             urls={urls}
             onTierEdit={onTierEdit}
-            onItemOptions={onItemOptions}
+            onItemOptions={setItemOptions}
           />
         </div>
       </div>
@@ -424,10 +426,10 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
       {busy ? (
         <output className="busy-pill">
           <LoaderCircle aria-hidden="true" size={16} className="animate-spin" />
-          {busy}…
+          {t(busy)}…
         </output>
       ) : null}
-      <Dialog open={textOpen} onClose={() => setTextOpen(false)} title="Add text item">
+      <Dialog open={textOpen} onClose={() => setTextOpen(false)} title={t('Add text item')}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -447,7 +449,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
           }}
         >
           <label className="field-label" htmlFor="item-name">
-            Item name
+            {t('Item name')}
           </label>
           <input
             className="text-input"
@@ -458,14 +460,14 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             maxLength={160}
           />
           <div className="dialog-actions">
-            <Button onClick={() => setTextOpen(false)}>Cancel</Button>
+            <Button onClick={() => setTextOpen(false)}>{t('Cancel')}</Button>
             <Button variant="primary" type="submit">
-              Add item
+              {t('Add item')}
             </Button>
           </div>
         </form>
       </Dialog>
-      <Dialog open={Boolean(tierEdit)} onClose={() => setTierEdit(null)} title="Edit tier">
+      <Dialog open={Boolean(tierEdit)} onClose={() => setTierEdit(null)} title={t('Edit tier')}>
         {tierEdit ? (
           <form
             onSubmit={(event) => {
@@ -475,7 +477,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             }}
           >
             <label className="field-label" htmlFor="tier-label">
-              Tier label
+              {t('Tier label')}
             </label>
             <input
               className="text-input"
@@ -486,7 +488,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               required
             />
             <label className="field-label mt-5" htmlFor="tier-color">
-              Color
+              {t('Color')}
             </label>
             <div className="color-picker-row">
               {TIER_COLORS.map((color) => (
@@ -495,7 +497,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                   type="button"
                   className={`color-swatch ${tierEdit.color === color ? 'color-selected' : ''}`}
                   style={{ background: color }}
-                  aria-label={`Use color ${color}`}
+                  aria-label={t('Use color {color}', { color })}
                   aria-pressed={tierEdit.color === color}
                   onClick={() => setTierEdit({ ...tierEdit, color })}
                 />
@@ -516,24 +518,24 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                   setTierEdit(null);
                 }}
               >
-                <Trash2 size={15} /> Delete tier
+                <Trash2 size={15} /> {t('Delete tier')}
               </Button>
               <Button variant="primary" type="submit">
-                Save tier
+                {t('Save tier')}
               </Button>
             </div>
-            <p className="dialog-help">Deleting a tier moves its items to Unranked.</p>
+            <p className="dialog-help">{t('Deleting a tier moves its items to Unranked.')}</p>
           </form>
         ) : null}
       </Dialog>
       <Dialog
         open={Boolean(itemOptions)}
         onClose={() => setItemOptions(null)}
-        title={itemOptions?.name ?? 'Item options'}
+        title={itemOptions?.name ?? t('Item options')}
       >
         {itemOptions ? (
           <>
-            <p className="field-label">Move to a tier</p>
+            <p className="field-label">{t('Move to a tier')}</p>
             <div className="move-options">
               {project.tiers.map((tier) => (
                 <Button
@@ -544,7 +546,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                   }}
                 >
                   <span className="move-color" style={{ background: tier.color }} />
-                  Move to {tier.label}
+                  {t('Move to {tier}', { tier: tier.label })}
                 </Button>
               ))}
               <Button
@@ -553,7 +555,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                   setItemOptions(null);
                 }}
               >
-                Move to Unranked
+                {t('Move to Unranked')}
               </Button>
             </div>
             <div className="dialog-actions">
@@ -564,35 +566,37 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                   setItemOptions(null);
                 }}
               >
-                <Trash2 size={15} /> Remove item
+                <Trash2 size={15} /> {t('Remove item')}
               </Button>
-              <Button onClick={() => setItemOptions(null)}>Done</Button>
+              <Button onClick={() => setItemOptions(null)}>{t('Done')}</Button>
             </div>
-            <p className="dialog-help">You can undo a move or removal.</p>
+            <p className="dialog-help">{t('You can undo a move or removal.')}</p>
           </>
         ) : null}
       </Dialog>
       <Dialog
         open={blocker.status === 'blocked'}
         onClose={() => blocker.reset?.()}
-        title="Your latest changes haven’t saved."
+        title={t('Your latest changes haven’t saved.')}
       >
         <p className="text-secondary">
-          Stay here to retry saving or download a project file before leaving.
+          {t('Stay here to retry saving or download a project file before leaving.')}
         </p>
         <div className="dialog-actions">
           <Button variant="danger" onClick={() => blocker.proceed?.()}>
-            Leave anyway
+            {t('Leave anyway')}
           </Button>
           <Button variant="primary" onClick={() => blocker.reset?.()}>
-            Keep editing
+            {t('Keep editing')}
           </Button>
         </div>
       </Dialog>
-      <Dialog open={resetOpen} onClose={() => setResetOpen(false)} title="Reset ranking?">
-        <p className="text-secondary">Move all items to Unranked. Tiers and images are kept.</p>
+      <Dialog open={resetOpen} onClose={() => setResetOpen(false)} title={t('Reset ranking?')}>
+        <p className="text-secondary">
+          {t('Move all items to Unranked. Tiers and images are kept.')}
+        </p>
         <div className="dialog-actions">
-          <Button onClick={() => setResetOpen(false)}>Cancel</Button>
+          <Button onClick={() => setResetOpen(false)}>{t('Cancel')}</Button>
           <Button
             variant="primary"
             onClick={() => {
@@ -600,7 +604,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               setResetOpen(false);
             }}
           >
-            Reset ranking
+            {t('Reset ranking')}
           </Button>
         </div>
       </Dialog>

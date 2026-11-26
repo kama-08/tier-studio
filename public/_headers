@@ -12,3 +12,7 @@
 
 /manifest.webmanifest
   Cache-Control: no-cache
+
+/languages/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600

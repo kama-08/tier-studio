@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zip } from 'fflate';
 import { z } from 'zod';
 import { parseProject, type Project } from '@/core/schema';
 import type { Asset } from '@/services/storage/database';
+import { translate } from '@/app/language';
 
 const MAX_SIZE = 100 * 1024 * 1024;
 const assetManifest = z
@@ -66,7 +67,7 @@ export function unpackProject(bytes: Uint8Array): { project: Project; assets: As
     throw new Error('Duplicate image IDs in project.');
   const assets = manifest.map((asset) => {
     const data = files[`assets/${asset.id}`];
-    if (!data) throw new Error(`Missing image: ${asset.name}`);
+    if (!data) throw new Error(translate('Missing image: {name}', { name: asset.name }));
     return {
       ...asset,
       projectId: project.id,

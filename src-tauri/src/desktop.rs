@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    App, AppHandle, Emitter, Manager, Window, WindowEvent,
+    App, AppHandle, Emitter, Manager, Window, WindowEvent, Wry,
 };
 
 #[derive(Default)]
@@ -10,6 +10,25 @@ pub(super) struct QuitState {
     requested: AtomicBool,
     ready: AtomicBool,
     approved: AtomicBool,
+}
+
+struct TrayItems {
+    show: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
+}
+
+#[tauri::command]
+pub(super) async fn set_tray_labels(
+    app: AppHandle,
+    show: String,
+    quit: String,
+) -> Result<(), String> {
+    let items = app.state::<TrayItems>();
+    items
+        .show
+        .set_text(show)
+        .map_err(|error| error.to_string())?;
+    items.quit.set_text(quit).map_err(|error| error.to_string())
 }
 
 pub(super) fn has_update_config(config: &tauri::Config) -> bool {
@@ -119,6 +138,7 @@ pub(super) fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         })
         .build(app)?;
 
+    app.manage(TrayItems { show, quit });
     Ok(())
 }
 
