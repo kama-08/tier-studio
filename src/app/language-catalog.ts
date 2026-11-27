@@ -1,7 +1,11 @@
 export const languages = [
   { id: 'en', name: 'English' },
+  { id: 'es', name: 'Español' },
+  { id: 'fr', name: 'Français' },
   { id: 'zh-Hans', name: '简体中文' },
   { id: 'zh-Hant', name: '繁體中文' },
+  { id: 'ja', name: '日本語' },
+  { id: 'ko', name: '한국어' },
 ] as const;
 
 export type Locale = (typeof languages)[number]['id'];

@@ -1,5 +1,29 @@
 import { expect, test } from './fixtures';
 
+const addedLanguages = [
+  { id: 'es', name: 'Español', settings: /^(Configuración|Ajustes|Preferencias)$/ },
+  { id: 'fr', name: 'Français', settings: /^(Paramètres|Réglages)$/ },
+  { id: 'ja', name: '日本語', settings: '設定' },
+  { id: 'ko', name: '한국어', settings: '설정' },
+];
+
+for (const { id, name, settings } of addedLanguages) {
+  test(`downloads and applies ${name} on a narrow screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/settings');
+    const download = page.waitForResponse(`**/languages/v1/${id}.json`);
+    await page.getByRole('button', { name: `Use ${name}`, exact: true }).click();
+    expect((await download).ok()).toBe(true);
+    await expect(page.locator('html')).toHaveAttribute('lang', id);
+    await expect(
+      page.getByRole('heading', { name: settings, level: 1, exact: true }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  });
+}
+
 test('loads languages on demand and remembers downloaded packs', async ({ page, context }) => {
   const packs = '**/languages/v1/*.json';
   const requested: string[] = [];
