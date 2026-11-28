@@ -127,14 +127,18 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   const sidebarThemeButtons = sidebar.getByRole('button', {
     name: /^Switch to (light|dark) theme$/,
   });
+  const languageButtons = page.locator('[data-language-trigger]');
+  const sidebarLanguageButtons = sidebar.locator('[data-language-trigger]');
 
   // Save a hidden sidebar preference on desktop.
   await hide.click();
   await expect(sidebar).toBeHidden();
   await expect(topbar).toBeVisible();
+  await expect(languageButtons).toHaveCount(1);
+  await expect(topbar.locator('[data-language-trigger]')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('tier-studio.sidebar.v1'))).toBe('hidden');
 
-  // On phone homepage, topbar hides, sidebar stays visible/interactive with ThemeToggle, storage unchanged.
+  // On phone homepage, topbar hides, sidebar stays visible/interactive with Language & Theme controls, storage unchanged.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(topbar).toHaveCount(0);
   await expect(hide).toHaveCount(0);
@@ -144,6 +148,9 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toBeVisible();
+  await expect(languageButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('tier-studio.sidebar.v1'))).toBe('hidden');
 
   // ThemeToggle in phone nav works on homepage.
@@ -162,6 +169,8 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(sidebar).not.toHaveAttribute('inert');
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(1);
+  await expect(languageButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toHaveCount(1);
   expect(await page.evaluate(() => localStorage.getItem('tier-studio.sidebar.v1'))).toBe('hidden');
 
   // ThemeToggle in phone nav works on Settings and syncs with ThemeOptions.
@@ -175,12 +184,14 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(sidebar).toBeVisible();
   await expect(sidebar).not.toHaveAttribute('inert');
   await expect(sidebarThemeButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toHaveCount(1);
   expect(await page.evaluate(() => localStorage.getItem('tier-studio.sidebar.v1'))).toBe('hidden');
 
   await page.goto('/settings/');
   await expect(topbar).toHaveCount(0);
   await expect(sidebar).toBeVisible();
   await expect(sidebarThemeButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toHaveCount(1);
 
   // Growing past the 550px phone breakpoint restores hidden preference and page topbar.
   await page.setViewportSize({ width: 551, height: 844 });
@@ -192,6 +203,9 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(sidebar).toHaveAttribute('inert', '');
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(0);
+  await expect(languageButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toHaveCount(0);
+  await expect(topbar.locator('[data-language-trigger]')).toBeVisible();
   await expect(
     topbar.getByRole('button', { name: 'Switch to dark theme', exact: true }),
   ).toBeVisible();
@@ -203,6 +217,8 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(sidebar).not.toHaveAttribute('inert');
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(1);
+  await expect(languageButtons).toHaveCount(1);
+  await expect(sidebarLanguageButtons).toHaveCount(1);
 
   // Navigating to the project editor on phone restores the saved hidden preference and editor controls.
   await sidebar.getByRole('link', { name: 'My projects', exact: true }).click();
@@ -215,6 +231,7 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(show.locator('svg')).toHaveClass(/lucide-panel-top-open/);
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(0);
+  await expect(sidebarLanguageButtons).toHaveCount(0);
   await expect(
     page
       .locator('.editor-heading-controls')
@@ -227,6 +244,7 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(hide.locator('svg')).toHaveClass(/lucide-panel-top-close/);
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(0);
+  await expect(sidebarLanguageButtons).toHaveCount(0);
   await hide.click();
   await expect(sidebar).toBeHidden();
   await expect(show.locator('svg')).toHaveClass(/lucide-panel-top-open/);
@@ -244,7 +262,7 @@ test('keeps phone top navigation unclipped and overflow-free at 320px across tra
     const sidebar = page.locator('#app-sidebar');
     await expect(sidebar).toBeVisible();
     await expect(page.locator('.page-topbar')).toHaveCount(0);
-    await expect(page.locator('#app-sidebar .sidebar-phone-actions button')).toHaveCount(1);
+    await expect(page.locator('#app-sidebar .sidebar-phone-actions button')).toHaveCount(2);
     await expect(page.locator('button[aria-controls="app-sidebar"]')).toHaveCount(0);
 
     const metrics = await page.evaluate(() => {
@@ -252,57 +270,89 @@ test('keeps phone top navigation unclipped and overflow-free at 320px across tra
       const aside = document.getElementById('app-sidebar')!;
       const asideRect = aside.getBoundingClientRect();
       const brand = aside.querySelector<HTMLElement>('a.brand')!;
+      const brandLabel = brand.querySelector<HTMLElement>('span:last-child')!;
       const links = Array.from(aside.querySelectorAll<HTMLElement>('nav a.nav-link'));
-      const themeButton = aside.querySelector<HTMLElement>('.sidebar-phone-actions button')!;
-      const items = [brand, ...links, themeButton].map((el) => {
+      const actions = Array.from(
+        aside.querySelectorAll<HTMLElement>('.sidebar-phone-actions button'),
+      );
+      const box = (el: HTMLElement) => {
         const rect = el.getBoundingClientRect();
         return {
           left: rect.left,
           right: rect.right,
           top: rect.top,
           bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
           scrollWidth: el.scrollWidth,
           clientWidth: el.clientWidth,
         };
-      });
+      };
       return {
         docOverflow: html.scrollWidth > html.clientWidth,
         asideOverflow: aside.scrollWidth > aside.clientWidth,
         clientWidth: html.clientWidth,
+        innerWidth: window.innerWidth,
+        brandLabelVisible: getComputedStyle(brandLabel).display !== 'none',
         asideRect: {
           left: asideRect.left,
           right: asideRect.right,
           top: asideRect.top,
           bottom: asideRect.bottom,
         },
-        items,
+        brand: box(brand),
+        links: links.map(box),
+        actions: actions.map(box),
       };
     });
 
     expect(metrics.docOverflow).toBe(false);
     expect(metrics.asideOverflow).toBe(false);
-    expect(metrics.items).toHaveLength(4);
-    for (let index = 0; index < metrics.items.length; index++) {
-      const item = metrics.items[index];
+    expect(metrics.links).toHaveLength(2);
+    expect(metrics.actions).toHaveLength(2);
+
+    const all = [metrics.brand, ...metrics.links, ...metrics.actions];
+    for (const item of all) {
       expect(item.left).toBeGreaterThanOrEqual(metrics.asideRect.left - 0.5);
       expect(item.right).toBeLessThanOrEqual(
         Math.min(metrics.asideRect.right, metrics.clientWidth) + 0.5,
       );
       expect(item.top).toBeGreaterThanOrEqual(metrics.asideRect.top - 0.5);
       expect(item.bottom).toBeLessThanOrEqual(metrics.asideRect.bottom + 0.5);
-      // Nav links (indices 1 and 2) must not clip their labels.
-      if (index === 1 || index === 2) {
-        expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth + 1);
-      }
-      if (index > 0) {
-        expect(item.left).toBeGreaterThanOrEqual(metrics.items[index - 1].right - 0.5);
-      }
+    }
+
+    // Both nav links must not clip their labels.
+    for (const link of metrics.links) {
+      expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth + 1);
+      expect(link.height).toBeGreaterThanOrEqual(44);
+    }
+
+    // Both phone action buttons keep 44px touch targets and never overlap.
+    for (const action of metrics.actions) {
+      expect(action.width).toBeGreaterThanOrEqual(44);
+      expect(action.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(metrics.actions[1].left).toBeGreaterThanOrEqual(metrics.actions[0].right - 0.5);
+    expect(metrics.links[1].left).toBeGreaterThanOrEqual(metrics.links[0].right - 0.5);
+
+    if (metrics.innerWidth < 360) {
+      // Narrow 320px phones use a clean two-row layout retaining the brand label and nav icons.
+      expect(metrics.brandLabelVisible).toBe(true);
+      expect(metrics.actions[0].left).toBeGreaterThanOrEqual(metrics.brand.right - 0.5);
+      expect(metrics.links[0].top).toBeGreaterThanOrEqual(metrics.brand.bottom - 0.5);
+    } else {
+      // 360px+ phones keep all items on a single row without overlap.
+      expect(metrics.links[0].left).toBeGreaterThanOrEqual(metrics.brand.right - 0.5);
+      expect(metrics.actions[0].left).toBeGreaterThanOrEqual(metrics.links[1].right - 0.5);
     }
   }
 
+  const languageTrigger = page.locator('#app-sidebar [data-language-trigger]');
+  const themeTrigger = page.locator('#app-sidebar .sidebar-phone-actions button').last();
+
   // English dark & light on home and settings.
   await assertCompactPhoneNav();
-  await page.locator('#app-sidebar .sidebar-phone-actions button').click();
+  await themeTrigger.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await assertCompactPhoneNav();
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
@@ -315,13 +365,14 @@ test('keeps phone top navigation unclipped and overflow-free at 320px across tra
     { button: 'Usar Français', lang: 'fr', projects: 'Mes projets', settings: 'Paramètres' },
     { button: 'Utiliser 日本語', lang: 'ja', projects: 'マイプロジェクト', settings: '設定' },
   ]) {
+    await languageTrigger.click();
     await page.getByRole('button', { name: locale.button, exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', locale.lang);
     await assertCompactPhoneNav();
     await page.setViewportSize({ width: 360, height: 720 });
     await assertCompactPhoneNav();
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.locator('#app-sidebar .sidebar-phone-actions button').click();
+    await themeTrigger.click();
     await assertCompactPhoneNav();
     await page.getByRole('link', { name: locale.projects, exact: true }).click();
     await expect(page.getByRole('heading', { name: locale.projects, exact: true })).toBeVisible();

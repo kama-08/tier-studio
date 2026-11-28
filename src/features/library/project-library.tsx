@@ -9,6 +9,7 @@ import { useAssetUrls } from '@/features/assets/use-asset-urls';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { useNotice } from '@/components/ui/notice';
+import { LanguageButton } from '@/components/ui/language-picker';
 import { ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
 import { useIsPhoneViewport } from '@/app/layout';
@@ -295,6 +296,7 @@ export function ProjectLibrary() {
             <span>{t('Workspace')}</span>
           </div>
           <div className="topbar-actions">
+            <LanguageButton />
             <ThemeToggle />
           </div>
         </header>

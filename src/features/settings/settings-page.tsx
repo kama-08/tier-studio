@@ -4,12 +4,12 @@ import { version } from '../../../package.json';
 import { projects, isDesktop } from '@/app/services';
 import { Button } from '@/components/ui/button';
 import { useNotice } from '@/components/ui/notice';
+import { LanguageButton } from '@/components/ui/language-picker';
 import { ThemeOptions, ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
 import { useIsPhoneViewport } from '@/app/layout';
 import { DesktopDownloadButton } from '@/components/ui/desktop-download';
 import { DesktopUpdateSettings } from './desktop-update-settings';
-import { LanguageSettings } from './language-settings';
 import { translate, useTranslation } from '@/app/language';
 
 export function SettingsPage() {
@@ -55,6 +55,7 @@ export function SettingsPage() {
             <span>{t('Workspace / Settings')}</span>
           </div>
           <div className="topbar-actions">
+            <LanguageButton />
             <ThemeToggle />
           </div>
         </header>
@@ -63,7 +64,7 @@ export function SettingsPage() {
         <div className="workspace-heading">
           <div>
             <h1>{t('Settings')}</h1>
-            <p>{t('Manage your language, appearance, storage, and desktop app.')}</p>
+            <p>{t('Manage your appearance, storage, and desktop app.')}</p>
           </div>
         </div>
         <div className="settings-grid">
@@ -75,7 +76,6 @@ export function SettingsPage() {
               <ThemeOptions />
             </div>
           </section>
-          <LanguageSettings />
           <section className="settings-card">
             <HardDrive size={20} aria-hidden="true" />
             <div>

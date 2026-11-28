@@ -186,6 +186,7 @@ try {
     });
   });
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Language: English', exact: true }).click();
   const downloadLanguage = page.getByRole('button', { name: 'Download 简体中文', exact: true });
   await expect(downloadLanguage).toBeVisible();
   expect(packRequests).toBe(0);
@@ -199,6 +200,7 @@ try {
   await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '隐藏到系统托盘', exact: true })).toBeVisible();
   expect(packRequests).toBe(1);
+  await page.getByRole('button', { name: '语言：简体中文', exact: true }).click();
   await page.getByRole('button', { name: '使用English', exact: true }).click();
   await page.getByRole('link', { name: 'My projects', exact: true }).click();
   await page.unroute(packUrl);
