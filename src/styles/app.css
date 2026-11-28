@@ -1559,8 +1559,7 @@ textarea:focus-visible {
 }
 
 .tier-drop-area {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   align-content: flex-start;
   align-items: flex-start;
   gap: var(--item-gap, 8px);
@@ -1572,12 +1571,12 @@ textarea:focus-visible {
 }
 
 .tier-row > .tier-drop-area {
-  display: grid;
   min-height: 0;
 }
 
-.tier-row > .original-drop-area {
+.tier-drop-area.original-drop-area {
   display: flex;
+  flex-wrap: wrap;
 }
 
 .tier-row > .original-drop-area:empty {
@@ -1726,6 +1725,10 @@ textarea:focus-visible {
   border: 1px dashed var(--color-line);
   border-radius: 8px;
   min-height: calc(var(--item-size, 92px) + 2 * var(--tier-padding, 12px) + 3px);
+}
+
+.pool-drop-area:not(:empty, .original-drop-area) {
+  min-height: 0;
 }
 
 .tier-drop-area.drop-active {

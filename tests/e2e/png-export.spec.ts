@@ -91,6 +91,94 @@ test('PNG exports follow explicit themes and live system theme changes', async (
   expect(errors).toEqual([]);
 });
 
+test('fits wrapped Unranked tiles to the editor and fixed PNG widths', async ({ page }) => {
+  const project = createProject('Fitted Unranked pool');
+  project.appearance = {
+    ...DEFAULT_APPEARANCE,
+    exportUnranked: true,
+    exportWidth: 320,
+    exportScale: 1,
+  };
+  for (let index = 1; index <= 5; index++) {
+    const id = `tile-${index}`;
+    project.items[id] = { id, name: String(index), color: '#1929e7' };
+    project.unranked.push(id);
+  }
+  const archive = zipSync({
+    'project.json': strToU8(JSON.stringify(project)),
+    'assets.json': strToU8('[]'),
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const choosing = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Import project', exact: true }).click();
+  await (
+    await choosing
+  ).setFiles({
+    name: 'fitted-pool.tier',
+    mimeType: 'application/zip',
+    buffer: Buffer.from(archive),
+  });
+
+  const pool = page.getByTestId('unranked-pool');
+  await expect(pool.locator('.item-tile')).toHaveCount(5);
+  const poolMetrics = () =>
+    pool.evaluate((element) => {
+      const tiles = Array.from(element.children, (tile) => tile.getBoundingClientRect());
+      const first = tiles.filter((tile) => tile.top === tiles[0].top);
+      const bounds = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const contentRight =
+        bounds.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      return {
+        firstRow: first.length,
+        spare: contentRight - first.at(-1)!.right,
+        topInset: tiles[0].top - bounds.top,
+        bottomInset: bounds.bottom - tiles.at(-1)!.bottom,
+      };
+    });
+  await expect.poll(async () => (await poolMetrics()).firstRow).toBe(4);
+  const wrapped = await poolMetrics();
+  expect(Math.abs(wrapped.spare)).toBeLessThan(1);
+  expect(wrapped.bottomInset).toBeCloseTo(wrapped.topInset, 0);
+
+  await page.setViewportSize({ width: 500, height: 844 });
+  await expect.poll(async () => (await poolMetrics()).firstRow).toBe(5);
+  const single = await poolMetrics();
+  expect(Math.abs(single.spare)).toBeLessThan(1);
+  expect(single.bottomInset).toBeCloseTo(single.topInset, 0);
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).click();
+  const bytes = await readFile((await (await downloading).path())!);
+  const exported = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    image.close();
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const tilePixel = (x: number, y: number) => {
+      const index = (y * canvas.width + x) * 4;
+      return data[index] === 25 && data[index + 1] === 41 && data[index + 2] === 231;
+    };
+    const top = Array.from({ length: canvas.height }, (_, y) => y).find((y) => tilePixel(36, y));
+    if (top === undefined) throw new Error('The PNG is missing the Unranked tiles.');
+    // Scan inside the first row below its rounded corners and above the item names.
+    const y = top + 8;
+    const columns = Array.from({ length: canvas.width }, (_, x) => x).filter(
+      (x) => tilePixel(x, y) && (x === 0 || !tilePixel(x - 1, y)),
+    );
+    return { width: canvas.width, firstRow: columns.length };
+  }, bytes.toString('base64'));
+  expect(exported).toEqual({ width: 320, firstRow: 4 });
+  expect(await poolMetrics()).toEqual(single);
+});
+
 test('PNG reclaims the row-control column, reflows original images and Unranked, and leaves the editor intact', async ({
   page,
 }, testInfo) => {

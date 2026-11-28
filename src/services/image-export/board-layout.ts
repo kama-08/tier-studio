@@ -71,11 +71,13 @@ function refitSnapshot(board: HTMLElement, project: Project) {
         parseFloat(style.borderRightWidth),
     );
     area.style.setProperty('--item-max-width', `${contentWidth}px`);
-    if (shape === 'original' || area.classList.contains('pool-drop-area')) continue;
-    const tier = project.tiers.find((tier) => tier.id === area.parentElement?.dataset.tierId);
-    if (!tier) throw new Error('The board is not ready to export yet.');
+    if (shape === 'original') continue;
+    const itemIds = area.classList.contains('pool-drop-area')
+      ? project.unranked
+      : project.tiers.find((tier) => tier.id === area.parentElement?.dataset.tierId)?.itemIds;
+    if (!itemIds) throw new Error('The board is not ready to export yet.');
     const layout = getTierLayout(
-      tier.itemIds.length,
+      itemIds.length,
       contentWidth,
       aspectRatio,
       appearance.itemSize,
@@ -89,7 +91,7 @@ function refitSnapshot(board: HTMLElement, project: Project) {
         tile,
       ]),
     );
-    tier.itemIds.forEach((id, index) => {
+    itemIds.forEach((id, index) => {
       const tile = tiles.get(id);
       if (!tile) throw new Error('The board is not ready to export yet.');
       tile.style.width = `${layout.tileWidth}px`;
