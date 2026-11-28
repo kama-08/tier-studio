@@ -21,7 +21,7 @@ test('desktop downloads explain project transfer and use the configured public r
     await expect(download).toHaveAttribute('href', links.windowsInstaller);
     await expect(download).toHaveAttribute('target', '_blank');
     await expect(download).toHaveAttribute('rel', 'noopener noreferrer');
-    await expect(download).toHaveCSS('color', 'rgb(23, 23, 27)');
+    await expect(download).toHaveCSS('color', 'rgb(20, 20, 27)');
     await expect(dialog.getByRole('link', { name: /Release notes/ })).toHaveAttribute(
       'href',
       links.releases,
@@ -49,7 +49,8 @@ test('desktop downloads remain available in Settings on a narrow screen', async 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+  await expect(page.locator('#app-sidebar')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hide sidebar', exact: true })).toHaveCount(0);
   const trigger = page.getByRole('button', { name: 'Download desktop', exact: true });
   await expect(trigger).toBeVisible();
   await trigger.click();

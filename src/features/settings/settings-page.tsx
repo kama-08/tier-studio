@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useNotice } from '@/components/ui/notice';
 import { ThemeOptions, ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
+import { useIsPhoneViewport } from '@/app/layout';
 import { DesktopDownloadButton } from '@/components/ui/desktop-download';
 import { DesktopUpdateSettings } from './desktop-update-settings';
 import { LanguageSettings } from './language-settings';
@@ -13,6 +14,7 @@ import { translate, useTranslation } from '@/app/language';
 
 export function SettingsPage() {
   const t = useTranslation();
+  const isPhoneViewport = useIsPhoneViewport();
   const [count, setCount] = useState<number | null>(null);
   const [persisted, setPersisted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,15 +48,17 @@ export function SettingsPage() {
   }
   return (
     <>
-      <header className="page-topbar">
-        <div className="topbar-leading">
-          <SidebarToggle />
-          <span>{t('Workspace / Settings')}</span>
-        </div>
-        <div className="topbar-actions">
-          <ThemeToggle />
-        </div>
-      </header>
+      {!isPhoneViewport ? (
+        <header className="page-topbar">
+          <div className="topbar-leading">
+            <SidebarToggle />
+            <span>{t('Workspace / Settings')}</span>
+          </div>
+          <div className="topbar-actions">
+            <ThemeToggle />
+          </div>
+        </header>
+      ) : null}
       <div className="settings-page">
         <div className="workspace-heading">
           <div>

@@ -3,11 +3,12 @@ import { ArrowUpRight, Grid2X2, Settings2, HardDrive } from 'lucide-react';
 import { Notice } from '@/components/ui/notice';
 import { Button } from '@/components/ui/button';
 import { useThemeSynchronization } from '@/app/theme';
-import { useSidebarStore } from '@/app/layout';
+import { isPhonePinnedSidebarRoute, useIsPhoneViewport, useSidebarStore } from '@/app/layout';
 import { isDesktop } from '@/app/services';
 import { publicRepository } from '@/app/distribution';
 import { DesktopDownloadButton } from '@/components/ui/desktop-download';
 import { GitHubIcon } from '@/components/ui/github-icon';
+import { ThemeToggle } from '@/components/ui/theme-controls';
 import { WebUpdatePrompt } from '@/components/ui/web-update-prompt';
 import { useTranslation } from '@/app/language';
 
@@ -42,12 +43,20 @@ function RouteNotFound() {
 function RootLayout() {
   const t = useTranslation();
   useThemeSynchronization();
-  const sidebarVisible = useSidebarStore((state) => state.visible);
-  const inEditor = useRouterState({
-    select: (state) => state.location.pathname.startsWith('/projects/'),
+  const savedSidebarVisible = useSidebarStore((state) => state.visible);
+  const isPhoneViewport = useIsPhoneViewport();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
   });
+  const inEditor = pathname.startsWith('/projects/');
+  const phonePinnedNav = isPhoneViewport && isPhonePinnedSidebarRoute(pathname);
+  const sidebarVisible = savedSidebarVisible || phonePinnedNav;
   return (
-    <div className="app-shell" data-sidebar={sidebarVisible ? 'open' : 'closed'}>
+    <div
+      className="app-shell"
+      data-sidebar={sidebarVisible ? 'open' : 'closed'}
+      data-phone-nav={phonePinnedNav ? 'true' : undefined}
+    >
       <a
         className="skip-link"
         href="#main-content"
@@ -85,6 +94,11 @@ function RootLayout() {
             <Settings2 size={18} aria-hidden="true" /> {t('Settings')}
           </Link>
         </nav>
+        {phonePinnedNav ? (
+          <div className="sidebar-phone-actions">
+            <ThemeToggle />
+          </div>
+        ) : null}
         <div className="sidebar-bottom">
           {!isDesktop ? (
             <div className="sidebar-download-actions">

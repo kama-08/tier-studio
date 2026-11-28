@@ -403,6 +403,17 @@ textarea:focus-visible {
   opacity: 1;
 }
 
+.sidebar-phone-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sidebar-phone-actions > button {
+  width: 44px;
+  height: 44px;
+}
+
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 16px;
@@ -2994,6 +3005,10 @@ textarea:focus-visible {
 }
 
 @media (max-width: 550px) {
+  .app-shell[data-phone-nav='true'] .nav-link {
+    min-height: 44px;
+  }
+
   .editor-page {
     padding: 14px 16px 24px;
   }
@@ -3071,10 +3086,31 @@ textarea:focus-visible {
   }
 }
 
+@media (max-width: 460px) {
+  .app-shell[data-phone-nav='true'] .brand {
+    flex-shrink: 0;
+    min-width: 34px;
+    justify-content: center;
+  }
+
+  .app-shell[data-phone-nav='true'] .brand span:last-child {
+    display: none;
+  }
+}
+
 @media (max-width: 420px) {
   .sidebar {
     padding: 0 10px;
     gap: 6px;
+  }
+
+  .app-shell[data-phone-nav='true'] .sidebar {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .app-shell[data-phone-nav='true'] .sidebar nav {
+    min-width: 0;
   }
 
   .brand {
@@ -3096,6 +3132,16 @@ textarea:focus-visible {
     font-size: 11.5px;
     padding: 6px 6px;
     gap: 4px;
+  }
+}
+
+@media (max-width: 350px) {
+  .app-shell[data-phone-nav='true'] .nav-link svg {
+    display: none;
+  }
+
+  .app-shell[data-phone-nav='true'] .nav-link {
+    padding: 6px 8px;
   }
 }
 

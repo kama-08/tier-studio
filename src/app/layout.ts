@@ -1,6 +1,33 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 
 const SIDEBAR_KEY = 'tier-studio.sidebar.v1';
+const PHONE_MEDIA_QUERY = '(max-width: 550px)';
+
+export function isPhonePinnedSidebarRoute(pathname: string) {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/' || normalized === '/settings';
+}
+
+function subscribeToPhoneViewport(onChange: () => void) {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const media = window.matchMedia(PHONE_MEDIA_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function getIsPhoneViewport() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(PHONE_MEDIA_QUERY).matches;
+}
+
+export function useIsPhoneViewport() {
+  return useSyncExternalStore(subscribeToPhoneViewport, getIsPhoneViewport, () => false);
+}
 
 function readSidebarVisibility() {
   try {

@@ -11,6 +11,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useNotice } from '@/components/ui/notice';
 import { ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
+import { useIsPhoneViewport } from '@/app/layout';
 import { assetIdsForItems } from '@/core/assets';
 import {
   collectLibraryAssets,
@@ -137,6 +138,7 @@ function ProjectCard({
 export function ProjectLibrary() {
   const t = useTranslation();
   const navigate = useNavigate();
+  const isPhoneViewport = useIsPhoneViewport();
   const [library, setLibrary] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const sample = useMemo(() => createSampleProject(t), [t]);
@@ -286,15 +288,17 @@ export function ProjectLibrary() {
   );
   return (
     <>
-      <header className="page-topbar">
-        <div className="topbar-leading">
-          <SidebarToggle />
-          <span>{t('Workspace')}</span>
-        </div>
-        <div className="topbar-actions">
-          <ThemeToggle />
-        </div>
-      </header>
+      {!isPhoneViewport ? (
+        <header className="page-topbar">
+          <div className="topbar-leading">
+            <SidebarToggle />
+            <span>{t('Workspace')}</span>
+          </div>
+          <div className="topbar-actions">
+            <ThemeToggle />
+          </div>
+        </header>
+      ) : null}
       <div className="library-page">
         <div className="workspace-heading">
           <div>
