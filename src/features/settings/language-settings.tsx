@@ -11,8 +11,8 @@ export function LanguageSettings() {
   const { locale, packs, pending, failure, choose } = useLanguageStore();
 
   return (
-    <section className="settings-card" aria-labelledby={heading}>
-      <Languages size={22} aria-hidden="true" />
+    <section className="settings-card settings-card-wide" aria-labelledby={heading}>
+      <Languages size={20} aria-hidden="true" />
       <div className="language-settings">
         <h2 id={heading}>{t('Language')}</h2>
         <p>
@@ -26,9 +26,11 @@ export function LanguageSettings() {
             const downloading = pending === id;
             const needsDownload = isDesktop && id !== 'en' && !packs[id];
             return (
-              <li key={id} className="language-row">
+              <li key={id} className="language-row" data-active={active ? 'true' : undefined}>
                 <div className="language-option">
-                  <span lang={id}>{name}</span>
+                  <span lang={id} className="language-name">
+                    {name}
+                  </span>
                   <Button
                     variant="ghost"
                     disabled={pending !== null || active}

@@ -62,80 +62,84 @@ export function SettingsPage() {
             <p>{t('Manage your language, appearance, storage, and desktop app.')}</p>
           </div>
         </div>
-        <section className="settings-card">
-          <Palette size={22} aria-hidden="true" />
-          <div className="appearance-settings">
-            <h2>{t('Appearance')}</h2>
-            <p>{t('Choose a theme, or follow your device’s appearance.')}</p>
-            <ThemeOptions />
-          </div>
-        </section>
-        <LanguageSettings />
-        <section className="settings-card">
-          <HardDrive size={22} aria-hidden="true" />
-          <div>
-            <h2>{t('Saved on this device')}</h2>
-            <p>
-              {count === null
-                ? t('Reading your library…')
-                : count === 1
-                  ? t('1 project lives here.')
-                  : t('{count} projects live here.', { count })}{' '}
-              {t(
-                'Your browser and desktop libraries are separate. Move projects between them with a .tier file.',
-              )}
-            </p>
-          </div>
-        </section>
-        {!isDesktop && typeof navigator.storage?.persist === 'function' ? (
+        <div className="settings-grid">
+          <section className="settings-card settings-card-wide">
+            <Palette size={20} aria-hidden="true" />
+            <div className="appearance-settings">
+              <h2>{t('Appearance')}</h2>
+              <p>{t('Choose a theme, or follow your device’s appearance.')}</p>
+              <ThemeOptions />
+            </div>
+          </section>
+          <LanguageSettings />
           <section className="settings-card">
-            <ShieldCheck size={22} aria-hidden="true" />
+            <HardDrive size={20} aria-hidden="true" />
             <div>
-              <h2>{t('Keep local storage')}</h2>
+              <h2>{t('Saved on this device')}</h2>
               <p>
+                {count === null
+                  ? t('Reading your library…')
+                  : count === 1
+                    ? t('1 project lives here.')
+                    : t('{count} projects live here.', { count })}{' '}
                 {t(
-                  'Ask your browser to keep your projects when it makes room for other sites. Export important projects for a backup.',
+                  'Your browser and desktop libraries are separate. Move projects between them with a .tier file.',
                 )}
               </p>
-              <Button
-                className="mt-4"
-                disabled={persisted || busy}
-                onClick={() => void keepStorage()}
-              >
-                {persisted ? (
-                  <>
-                    <Check size={16} /> {t('Storage protected')}
-                  </>
-                ) : (
-                  t('Keep my projects on this device')
-                )}
-              </Button>
             </div>
           </section>
-        ) : null}
-        <section className="settings-card">
-          <FolderOpen size={22} aria-hidden="true" />
-          <div>
-            <h2>{t('Project files and backups')}</h2>
-            <p>
-              {t(
-                '“Save project” in the editor creates a .tier file with your tiers and images. Import it on another device to keep editing. “Export PNG” makes an image of the ranked board.',
-              )}
-            </p>
-          </div>
-        </section>
-        {isDesktop ? (
-          <DesktopUpdateSettings />
-        ) : (
+          {!isDesktop && typeof navigator.storage?.persist === 'function' ? (
+            <section className="settings-card">
+              <ShieldCheck size={20} aria-hidden="true" />
+              <div>
+                <h2>{t('Keep local storage')}</h2>
+                <p>
+                  {t(
+                    'Ask your browser to keep your projects when it makes room for other sites. Export important projects for a backup.',
+                  )}
+                </p>
+                <Button
+                  className="mt-4"
+                  disabled={persisted || busy}
+                  onClick={() => void keepStorage()}
+                >
+                  {persisted ? (
+                    <>
+                      <Check size={16} /> {t('Storage protected')}
+                    </>
+                  ) : (
+                    t('Keep my projects on this device')
+                  )}
+                </Button>
+              </div>
+            </section>
+          ) : null}
           <section className="settings-card">
-            <Monitor size={22} aria-hidden="true" />
+            <FolderOpen size={20} aria-hidden="true" />
             <div>
-              <h2>{t('Desktop app')}</h2>
-              <p>{t('Download Tier Studio for Windows. Move your projects with a .tier file.')}</p>
-              <DesktopDownloadButton />
+              <h2>{t('Project files and backups')}</h2>
+              <p>
+                {t(
+                  '“Save project” in the editor creates a .tier file with your tiers and images. Import it on another device to keep editing. “Export PNG” makes an image of the ranked board.',
+                )}
+              </p>
             </div>
           </section>
-        )}
+          {isDesktop ? (
+            <DesktopUpdateSettings />
+          ) : (
+            <section className="settings-card">
+              <Monitor size={20} aria-hidden="true" />
+              <div>
+                <h2>{t('Desktop app')}</h2>
+                <p>
+                  {t('Download Tier Studio for Windows. Move your projects with a .tier file.')}
+                </p>
+                <DesktopDownloadButton />
+              </div>
+            </section>
+          )}
+        </div>
         <p className="settings-version">Tier Studio · v{version}</p>
       </div>
     </>

@@ -40,8 +40,8 @@ export function Dialog({
       className={`app-dialog ${className}`}
     >
       <DesktopTitlebarHost open={open} />
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="font-display text-2xl">{title}</h2>
+      <div className="dialog-header">
+        <h2 className="dialog-title">{title}</h2>
         {dismissible ? (
           <Button variant="ghost" size="icon" aria-label={t('Close dialog')} onClick={onClose}>
             <X size={18} />

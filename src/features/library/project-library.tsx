@@ -86,7 +86,7 @@ function ProjectCard({
         </span>
       </Link>
       <div className="project-card-body">
-        <div className="flex items-start justify-between gap-2">
+        <div className="project-card-header">
           <Link
             to="/projects/$projectId"
             params={{ projectId: project.id }}
@@ -94,7 +94,7 @@ function ProjectCard({
           >
             {project.title}
           </Link>
-          <div className="flex">
+          <div className="project-card-actions">
             <Button
               variant="ghost"
               size="icon"
@@ -106,6 +106,7 @@ function ProjectCard({
             <Button
               variant="ghost"
               size="icon"
+              className="project-delete-button"
               aria-label={t('Delete {title}', { title: project.title })}
               onClick={onDelete}
             >
@@ -114,11 +115,19 @@ function ProjectCard({
           </div>
         </div>
         <p className="project-meta">
-          {t('{count} items', { count: Object.keys(project.items).length })} <span>·</span>{' '}
-          {t('{count} ranked', { count: countRanked(project) })} <span>·</span>{' '}
-          {new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(
-            project.updatedAt,
-          )}
+          <span>{t('{count} items', { count: Object.keys(project.items).length })}</span>
+          <span className="project-meta-dot" aria-hidden="true">
+            ·
+          </span>
+          <span>{t('{count} ranked', { count: countRanked(project) })}</span>
+          <span className="project-meta-dot" aria-hidden="true">
+            ·
+          </span>
+          <span>
+            {new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(
+              project.updatedAt,
+            )}
+          </span>
         </p>
       </div>
     </article>
@@ -254,7 +263,11 @@ export function ProjectLibrary() {
         </span>
         <h2 id="sample-heading">{t('Start a tier list')}</h2>
         <p>{t('Explore a ready-made ranking, or create a blank project and make it yours.')}</p>
-        <Button onClick={() => void openNew(createSampleProject(t))} disabled={busy}>
+        <Button
+          className="sample-cta"
+          onClick={() => void openNew(createSampleProject(t))}
+          disabled={busy}
+        >
           {t('Try the sample')} <ArrowUpRight size={16} aria-hidden="true" />
         </Button>
       </div>

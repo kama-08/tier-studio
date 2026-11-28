@@ -14,7 +14,7 @@ export function DesktopUpdateSettings() {
 
   return (
     <section className="settings-card">
-      <RefreshCw size={22} aria-hidden="true" />
+      <RefreshCw size={20} aria-hidden="true" />
       <div>
         <h2>{t('Desktop updates')}</h2>
         <output className="block text-secondary">

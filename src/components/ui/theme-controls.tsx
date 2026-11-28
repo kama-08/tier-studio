@@ -54,8 +54,10 @@ export function ThemeOptions() {
               <i />
               <i />
             </span>
-            <Icon size={16} aria-hidden="true" />
-            <span>{t(label)}</span>
+            <span className="theme-option-label">
+              <Icon size={15} aria-hidden="true" />
+              <span>{t(label)}</span>
+            </span>
           </label>
         ))}
       </div>

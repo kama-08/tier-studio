@@ -60,7 +60,9 @@ function RootLayout() {
       </a>
       <aside id="app-sidebar" className="sidebar" aria-label={t('Sidebar')} inert={!sidebarVisible}>
         <Link to="/" className="brand" aria-label={t('Tier Studio home')}>
-          <img src="/icon.svg" width="34" height="34" alt="" />
+          <span className="brand-mark" aria-hidden="true">
+            <img src="/icon.svg" width="28" height="28" alt="" />
+          </span>
           <span>Tier Studio</span>
         </Link>
         <nav aria-label={t('Main navigation')}>
@@ -102,7 +104,9 @@ function RootLayout() {
             </div>
           ) : null}
           <div className="sidebar-version">
-            <HardDrive size={17} aria-hidden="true" />
+            <span className="sidebar-version-icon" aria-hidden="true">
+              <HardDrive size={15} />
+            </span>
             <span>
               <strong>{t('Local workspace')}</strong>
               <small>{t('Saved on this device')}</small>
@@ -110,7 +114,12 @@ function RootLayout() {
           </div>
         </div>
       </aside>
-      <main className="main-content" id="main-content" tabIndex={-1}>
+      <main
+        className="main-content"
+        id="main-content"
+        tabIndex={-1}
+        data-editor={inEditor ? 'true' : undefined}
+      >
         <Outlet />
       </main>
       <Notice />

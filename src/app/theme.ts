@@ -25,7 +25,7 @@ function applyTheme(preference: ThemePreference): Theme {
   document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#17171b' : '#f8f7fb');
+    ?.setAttribute('content', theme === 'dark' ? '#141419' : '#f5f3ee');
   setNativeTheme(preference === 'system' ? null : theme);
   return theme;
 }
