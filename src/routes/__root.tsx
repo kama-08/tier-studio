@@ -69,9 +69,7 @@ function RootLayout() {
       </a>
       <aside id="app-sidebar" className="sidebar" aria-label={t('Sidebar')} inert={!sidebarVisible}>
         <Link to="/" className="brand" aria-label={t('Tier Studio home')}>
-          <span className="brand-mark" aria-hidden="true">
-            <img src="/icon.svg" width="28" height="28" alt="" />
-          </span>
+          <img className="brand-mark" src="/icon.svg" width="26" height="26" alt="" />
           <span>Tier Studio</span>
         </Link>
         <nav aria-label={t('Main navigation')}>
