@@ -388,7 +388,13 @@ test('compact and custom item sizes fill wrapped rows after resizing, and export
   });
 
   for (const size of [64, 48, 52, 160]) {
-    await page.getByRole('button', { name: 'Customize', exact: true }).click();
+    const more = page.getByRole('button', { name: 'More actions', exact: true });
+    if (await more.isVisible()) {
+      await more.click();
+      await page.getByRole('menuitem', { name: 'Customize', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Customize', exact: true }).click();
+    }
     const slider = page.getByRole('slider', { name: 'Item size', exact: true });
     await slider.press(size === 160 ? 'End' : 'Home');
     for (let step = 48; step < size && size !== 160; step++) await slider.press('ArrowRight');

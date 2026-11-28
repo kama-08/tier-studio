@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from '@tanstack/react-router';
 import {
   ArrowDownToLine,
@@ -37,7 +37,17 @@ import { ItemShapePicker } from './item-shape-picker';
 import { CustomizationPanel } from './customization-panel';
 import type { Appearance } from '@/core/appearance';
 import { ExportPreview } from './export-preview';
+import { EditorActionsMenu } from './editor-actions-menu';
 import { useTranslation } from '@/app/language';
+
+const COMPACT_EDITOR_WIDTH = 700;
+
+function focusEditorActions(page: HTMLDivElement | null) {
+  const target =
+    page?.querySelector<HTMLButtonElement>('[data-editor-action-anchor]:not(:disabled)') ??
+    page?.querySelector<HTMLButtonElement>('.editor-export-actions > button:not(:disabled)');
+  target?.focus();
+}
 
 export function ProjectEditor({ initialProject }: { initialProject: Project }) {
   const t = useTranslation();
@@ -66,9 +76,67 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
   );
   const [itemOptions, setItemOptions] = useState<TierItem | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const dialogTriggerRef = useRef<HTMLElement | null>(null);
+  const resizeFocusRef = useRef<HTMLElement | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const show = useNotice((state) => state.show);
+  const actionDialogOpen = customizeOpen || exportOpen || resetOpen;
+
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+    const update = (width: number) => {
+      const nextCompact = width <= COMPACT_EDITOR_WIDTH;
+      if (width <= 0 || nextCompact === (page.dataset.compact === 'true')) return;
+      const active = page.ownerDocument.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        page.contains(active.closest('[data-editor-secondary-action]'))
+      ) {
+        resizeFocusRef.current = active;
+      }
+      setCompact(nextCompact);
+    };
+    const style = getComputedStyle(page);
+    update(page.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    const observer = new ResizeObserver(([entry]) => {
+      update(entry.contentRect.width);
+    });
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const previous = resizeFocusRef.current;
+    resizeFocusRef.current = null;
+    if (
+      previous &&
+      !previous.isConnected &&
+      previous.ownerDocument.activeElement === previous.ownerDocument.body
+    ) {
+      focusEditorActions(pageRef.current);
+    }
+  }, [compact]);
+
+  useEffect(() => {
+    if (actionDialogOpen) return;
+    const target = dialogTriggerRef.current;
+    if (!target) return;
+    dialogTriggerRef.current = null;
+    if (target.isConnected && !target.matches(':disabled')) target.focus();
+    else focusEditorActions(pageRef.current);
+  }, [actionDialogOpen]);
+
+  function openActionDialog(setOpen: (open: boolean) => void, trigger?: HTMLButtonElement) {
+    const active = trigger ?? window.document.activeElement;
+    if (active instanceof HTMLElement && pageRef.current?.contains(active)) {
+      dialogTriggerRef.current = active;
+    }
+    setOpen(true);
+  }
 
   const blocker = useBlocker({
     withResolver: true,
@@ -207,9 +275,14 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
     }
   }
 
+  const canUndo = !conflict && Boolean(history?.past.length);
+  const canRedo = !conflict && Boolean(history?.future.length);
+  const canEditAppearance = !conflict && !busy;
+  const canResetRanking = !conflict && Boolean(rankedCount);
+
   return (
     <>
-      <div className="editor-page">
+      <div className="editor-page" ref={pageRef} data-compact={compact ? 'true' : undefined}>
         <header className="editor-heading">
           <div className="editor-title-block">
             <h1 className="sr-only">{project.title}</h1>
@@ -249,9 +322,15 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             </output>
           </div>
           <div className="editor-export-actions">
-            <Button disabled={Boolean(busy)} onClick={() => void exportFile('project')}>
-              <Save aria-hidden="true" size={16} /> {t('Save project')}
-            </Button>
+            {!compact ? (
+              <Button
+                data-editor-secondary-action
+                disabled={Boolean(busy)}
+                onClick={() => void exportFile('project')}
+              >
+                <Save aria-hidden="true" size={16} /> {t('Save project')}
+              </Button>
+            ) : null}
             <Button
               variant="primary"
               disabled={Boolean(busy)}
@@ -259,15 +338,80 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             >
               <ArrowDownToLine aria-hidden="true" size={16} /> {t('Export PNG')}
             </Button>
-            <Button
-              size="icon"
-              aria-label={t('Preview PNG export')}
-              title={t('Preview and export options')}
-              disabled={Boolean(busy) || conflict}
-              onClick={() => setExportOpen(true)}
-            >
-              <ScanEye aria-hidden="true" size={17} />
-            </Button>
+            {compact ? (
+              <EditorActionsMenu
+                groups={[
+                  [
+                    {
+                      id: 'undo',
+                      label: t('Undo'),
+                      title: t('Undo (Ctrl/⌘ Z)'),
+                      icon: Undo2,
+                      shortcut: 'Ctrl/⌘ Z',
+                      keyShortcuts: 'Control+Z Meta+Z',
+                      disabled: !canUndo,
+                      onSelect: undo,
+                    },
+                    {
+                      id: 'redo',
+                      label: t('Redo'),
+                      title: t('Redo (Ctrl/⌘ Shift Z)'),
+                      icon: Redo2,
+                      shortcut: 'Ctrl/⌘ Shift Z',
+                      keyShortcuts: 'Control+Shift+Z Meta+Shift+Z',
+                      disabled: !canRedo,
+                      onSelect: redo,
+                    },
+                  ],
+                  [
+                    {
+                      id: 'customize',
+                      label: t('Customize'),
+                      icon: SlidersHorizontal,
+                      disabled: !canEditAppearance,
+                      onSelect: () => openActionDialog(setCustomizeOpen),
+                    },
+                    {
+                      id: 'preview-export',
+                      label: t('Preview PNG export'),
+                      title: t('Preview and export options'),
+                      icon: ScanEye,
+                      disabled: !canEditAppearance,
+                      onSelect: () => openActionDialog(setExportOpen),
+                    },
+                    {
+                      id: 'save-project',
+                      label: t('Save project'),
+                      icon: Save,
+                      disabled: Boolean(busy),
+                      onSelect: () => void exportFile('project'),
+                    },
+                  ],
+                  [
+                    {
+                      id: 'reset-ranking',
+                      label: t('Reset ranking'),
+                      title: t('Move all items to Unranked'),
+                      icon: RefreshCcw,
+                      disabled: !canResetRanking,
+                      onSelect: () => openActionDialog(setResetOpen),
+                    },
+                  ],
+                ]}
+              />
+            ) : (
+              <Button
+                size="icon"
+                data-editor-secondary-action
+                data-editor-action-anchor
+                aria-label={t('Preview PNG export')}
+                title={t('Preview and export options')}
+                disabled={!canEditAppearance}
+                onClick={(event) => openActionDialog(setExportOpen, event.currentTarget)}
+              >
+                <ScanEye aria-hidden="true" size={17} />
+              </Button>
+            )}
           </div>
         </header>
         {saveError ? (
@@ -315,50 +459,60 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
               disabled={conflict || Boolean(busy)}
               onChange={(shape) => execute({ type: 'set-item-shape', shape })}
             />
-            <span className="toolbar-divider" aria-hidden="true" />
-            <Button
-              className="toolbar-customize"
-              variant="ghost"
-              disabled={conflict || Boolean(busy)}
-              onClick={() => setCustomizeOpen(true)}
-            >
-              <SlidersHorizontal aria-hidden="true" size={16} /> {t('Customize')}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('Undo')}
-              title={t('Undo (Ctrl/⌘ Z)')}
-              disabled={conflict || !history?.past.length}
-              onClick={undo}
-            >
-              <Undo2 aria-hidden="true" size={17} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('Redo')}
-              title={t('Redo (Ctrl/⌘ Shift Z)')}
-              disabled={conflict || !history?.future.length}
-              onClick={redo}
-            >
-              <Redo2 aria-hidden="true" size={17} />
-            </Button>
+            {!compact ? (
+              <>
+                <span className="toolbar-divider" aria-hidden="true" />
+                <Button
+                  className="toolbar-customize"
+                  variant="ghost"
+                  data-editor-secondary-action
+                  disabled={!canEditAppearance}
+                  onClick={(event) => openActionDialog(setCustomizeOpen, event.currentTarget)}
+                >
+                  <SlidersHorizontal aria-hidden="true" size={16} /> {t('Customize')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-editor-secondary-action
+                  aria-label={t('Undo')}
+                  title={t('Undo (Ctrl/⌘ Z)')}
+                  disabled={!canUndo}
+                  onClick={undo}
+                >
+                  <Undo2 aria-hidden="true" size={17} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-editor-secondary-action
+                  aria-label={t('Redo')}
+                  title={t('Redo (Ctrl/⌘ Shift Z)')}
+                  disabled={!canRedo}
+                  onClick={redo}
+                >
+                  <Redo2 aria-hidden="true" size={17} />
+                </Button>
+              </>
+            ) : null}
           </div>
           <div className="toolbar-summary">
             <output>
               {t('{ranked} / {total} ranked', { ranked: rankedCount, total: itemCount })}
             </output>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('Reset ranking')}
-              title={t('Move all items to Unranked')}
-              disabled={conflict || !rankedCount}
-              onClick={() => setResetOpen(true)}
-            >
-              <RefreshCcw aria-hidden="true" size={15} />
-            </Button>
+            {!compact ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                data-editor-secondary-action
+                aria-label={t('Reset ranking')}
+                title={t('Move all items to Unranked')}
+                disabled={!canResetRanking}
+                onClick={(event) => openActionDialog(setResetOpen, event.currentTarget)}
+              >
+                <RefreshCcw aria-hidden="true" size={15} />
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               className="add-tier-button"

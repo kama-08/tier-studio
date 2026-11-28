@@ -115,7 +115,8 @@ test('project-wide shapes apply to images and text, undo, resize, reload, and tr
   }
   await page.screenshot({ path: 'test-results/item-shapes-original-mobile.png', fullPage: true });
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save project', exact: true }).click();
+  await page.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save project', exact: true }).click();
   const saved = await downloading;
   await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
   await page.getByRole('link', { name: 'My projects', exact: true }).click();

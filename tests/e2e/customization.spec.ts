@@ -114,7 +114,10 @@ test('customizations preview live, group a slider gesture into one undo, persist
   await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await openPanel(page);
+  const moreActions = page.getByRole('button', { name: 'More actions', exact: true });
+  await moreActions.click();
+  await page.getByRole('menuitem', { name: 'Customize', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Customize list', exact: true })).toBeVisible();
   await endRange(page, 'Item size', 'End');
   await endRange(page, 'Tier padding', 'End');
   await endRange(page, 'Item spacing', 'End');
@@ -124,7 +127,9 @@ test('customizations preview live, group a slider gesture into one undo, persist
       .getByRole('dialog', { name: 'Customize list', exact: true })
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
-  await closePanel(page);
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Customize list', exact: true })).not.toBeVisible();
+  await expect(moreActions).toBeFocused();
   // The app's existing minimum supported viewport is 360px.
   for (const width of [390, 360, 700, 1454]) {
     await page.setViewportSize({ width, height: 844 });

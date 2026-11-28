@@ -106,7 +106,8 @@ test('PNG export ignores unused or hidden corrupt assets and previews a fixed ou
   expect(wrapped.readUInt32BE(16)).toBe(1600);
   expect(wrapped.readUInt32BE(20)).toBeGreaterThan(height + 100);
   const projectDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save project', exact: true }).click();
+  await page.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save project', exact: true }).click();
   const archive = unpackProject(
     new Uint8Array(await readFile((await (await projectDownload).path())!)),
   );
