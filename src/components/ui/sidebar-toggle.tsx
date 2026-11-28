@@ -1,13 +1,22 @@
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useSidebarStore } from '@/app/layout';
+import { PanelLeftClose, PanelLeftOpen, PanelTopClose, PanelTopOpen } from 'lucide-react';
+import { useIsPhoneViewport, useSidebarStore } from '@/app/layout';
 import { useTranslation } from '@/app/language';
 import { Button } from './button';
 
-export function SidebarToggle() {
+export function SidebarToggle({ phoneTopIcons = false }: { phoneTopIcons?: boolean }) {
   const t = useTranslation();
   const visible = useSidebarStore((state) => state.visible);
   const toggle = useSidebarStore((state) => state.toggle);
+  const isPhoneViewport = useIsPhoneViewport();
+  const useTopIcons = phoneTopIcons && isPhoneViewport;
   const label = visible ? t('Hide sidebar') : t('Show sidebar');
+  const Icon = useTopIcons
+    ? visible
+      ? PanelTopClose
+      : PanelTopOpen
+    : visible
+      ? PanelLeftClose
+      : PanelLeftOpen;
   return (
     <Button
       variant="ghost"
@@ -18,11 +27,7 @@ export function SidebarToggle() {
       aria-expanded={visible}
       onClick={toggle}
     >
-      {visible ? (
-        <PanelLeftClose size={18} aria-hidden="true" />
-      ) : (
-        <PanelLeftOpen size={18} aria-hidden="true" />
-      )}
+      <Icon size={18} aria-hidden="true" />
     </Button>
   );
 }

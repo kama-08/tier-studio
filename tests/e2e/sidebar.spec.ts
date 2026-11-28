@@ -78,30 +78,37 @@ test('keeps the editor usable with either sidebar state at mobile and desktop wi
   await expect(page.getByLabel('Project title', { exact: true })).toHaveValue('The little things');
   await expect(page.getByText('All changes saved', { exact: true })).toBeVisible();
   await expect(sidebar).toBeVisible();
+  await expect(hide.locator('svg')).toHaveClass(/lucide-panel-top-close/);
   await hide.click();
   await expect(sidebar).toBeHidden();
+  await expect(show.locator('svg')).toHaveClass(/lucide-panel-top-open/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await page.screenshot({ path: 'test-results/sidebar-editor-hidden-mobile.png', fullPage: true });
 
-  for (const width of [1024, 1440]) {
+  for (const width of [551, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(sidebar).toBeHidden();
+    await expect(show.locator('svg')).toHaveClass(/lucide-panel-left-open/);
     expect((await main.boundingBox())?.x).toBe(0);
   }
   await show.click();
+  await expect(hide.locator('svg')).toHaveClass(/lucide-panel-left-close/);
   await expect.poll(async () => (await main.boundingBox())?.x).toBe(228);
   await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(hide.locator('svg')).toHaveClass(/lucide-panel-left-close/);
   await expect.poll(async () => (await main.boundingBox())?.x).toBe(198);
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(sidebar).toBeVisible();
+  await expect(hide.locator('svg')).toHaveClass(/lucide-panel-top-close/);
   await expect.poll(async () => (await main.boundingBox())?.x).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await hide.click();
   await expect(show).toBeVisible();
+  await expect(show.locator('svg')).toHaveClass(/lucide-panel-top-open/);
   await expect(sidebar).toBeHidden();
 });
 
@@ -180,6 +187,7 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(topbar).toBeVisible();
   await expect(show).toBeVisible();
   await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show.locator('svg')).toHaveClass(/lucide-panel-left-open/);
   await expect(sidebar).toBeHidden();
   await expect(sidebar).toHaveAttribute('inert', '');
   await expect(themeButtons).toHaveCount(1);
@@ -204,6 +212,7 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   await expect(sidebar).toHaveAttribute('inert', '');
   await expect(show).toBeVisible();
   await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show.locator('svg')).toHaveClass(/lucide-panel-top-open/);
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(0);
   await expect(
@@ -215,10 +224,12 @@ test('pins the top navigation with theme toggle on phone home and settings witho
   // Opening the sidebar inside the phone editor keeps ThemeToggle only in the editor header.
   await show.click();
   await expect(sidebar).toBeVisible();
+  await expect(hide.locator('svg')).toHaveClass(/lucide-panel-top-close/);
   await expect(themeButtons).toHaveCount(1);
   await expect(sidebarThemeButtons).toHaveCount(0);
   await hide.click();
   await expect(sidebar).toBeHidden();
+  await expect(show.locator('svg')).toHaveClass(/lucide-panel-top-open/);
   expect(await page.evaluate(() => localStorage.getItem('tier-studio.sidebar.v1'))).toBe('hidden');
 });
 

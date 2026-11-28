@@ -434,7 +434,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         <fieldset className="editor-toolbar">
           <legend className="sr-only">{t('Board tools')}</legend>
           <div className="toolbar-main">
-            <SidebarToggle />
+            <SidebarToggle phoneTopIcons />
             <Button
               className="toolbar-add-item"
               variant="ghost"
