@@ -38,11 +38,18 @@ export function Dialog({
       ref={ref}
       aria-label={title}
       aria-describedby={describedBy}
+      closedby={dismissible ? undefined : 'none'}
       onCancel={(event) => {
         event.preventDefault();
         if (dismissible) onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        if (open && !dismissible) {
+          if (!event.currentTarget.open) event.currentTarget.showModal();
+          return;
+        }
+        onClose();
+      }}
       className={`app-dialog ${className}`}
     >
       <DesktopTitlebarHost open={open} />

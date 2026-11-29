@@ -153,41 +153,25 @@ test('shows error feedback, retries after storage error, deletes all app data, a
 }) => {
   await seedAppFixtures(page);
 
-  // Inject a one-shot failure on clear, then hold the retry transaction briefly to verify async UI.
+  // Keep the first clear transaction alive until the test aborts it.
   await page.evaluate(() => {
     const originalClear = IDBObjectStore.prototype.clear;
-    let attempt = 0;
-    let holdClear = true;
-    let heldActive = false;
-    Object.assign(window, {
-      isClearHeld: () => heldActive,
-      releaseClear: () => {
-        holdClear = false;
-      },
-    });
     IDBObjectStore.prototype.clear = function () {
+      const request = originalClear.call(this);
       if (this.name === 'projects') {
-        attempt += 1;
-        if (attempt === 1) {
-          throw new DOMException('Simulated clear failure', 'AbortError');
-        }
-        if (attempt === 2) {
-          const request = originalClear.call(this);
-          heldActive = true;
-          const spin = () => {
-            if (!holdClear) {
-              heldActive = false;
-              IDBObjectStore.prototype.clear = originalClear;
-              return;
-            }
+        IDBObjectStore.prototype.clear = originalClear;
+        let abort = false;
+        Object.assign(window, { abortClear: () => (abort = true) });
+        const hold = () => {
+          if (abort) this.transaction.abort();
+          else {
             const probe = this.count();
-            probe.onsuccess = spin;
-          };
-          spin();
-          return request;
-        }
+            probe.onsuccess = hold;
+          }
+        };
+        hold();
       }
-      return originalClear.call(this);
+      return request;
     };
   });
 
@@ -197,24 +181,23 @@ test('shows error feedback, retries after storage error, deletes all app data, a
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: '删除所有数据', exact: true }).click();
 
-  // Error feedback appears, dialog stays open, and safe Cancel button receives focus.
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('alert')).toHaveText('无法删除所有已保存的数据，请重试。');
-  await expect(dialog.getByRole('button', { name: '取消', exact: true })).toBeFocused();
-
-  // Retry enters async clearing state where dialog cannot be dismissed by Escape.
-  await dialog.getByRole('button', { name: '重试', exact: true }).click();
   await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { isClearHeld: () => boolean }).isClearHeld()),
-    )
-    .toBe(true);
+    .poll(() => page.evaluate(() => typeof (window as { abortClear?: unknown }).abortClear))
+    .toBe('function');
   await expect(dialog.getByText('正在删除已保存的数据…', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: '取消', exact: true })).toBeDisabled();
-  await page.keyboard.press('Escape');
+  for (let press = 0; press < 3; press++) {
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+  }
+  // Model a browser closing the dialog while the operation must stay visible.
+  await dialog.evaluate((element: HTMLDialogElement) => element.close());
   await expect(dialog).toBeVisible();
+  await page.evaluate(() => (window as unknown as { abortClear: () => void }).abortClear());
 
-  await page.evaluate(() => (window as unknown as { releaseClear: () => void }).releaseClear());
+  await expect(dialog.getByRole('alert')).toHaveText('无法删除所有已保存的数据，请重试。');
+  await expect(dialog.getByRole('button', { name: '取消', exact: true })).toBeFocused();
+  await dialog.getByRole('button', { name: '重试', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Delete all saved data', exact: true }),
@@ -261,15 +244,29 @@ test('invalidates an open editor in another tab so cleared data cannot be resurr
   await expect(editorTab.getByLabel('Project title', { exact: true })).toHaveValue(
     'The little things',
   );
+  await editorTab.getByLabel('Choose images', { exact: true }).setInputFiles({
+    name: 'fixture-tile.png',
+    mimeType: 'image/png',
+    buffer: ONE_PIXEL_PNG,
+  });
+  await expect(editorTab.getByText('1 image added.', { exact: true })).toBeVisible();
+  await expect(editorTab.getByText('All changes saved', { exact: true })).toBeVisible();
+  await editorTab.getByRole('button', { name: 'Customize', exact: true }).click();
+  const customize = editorTab.getByRole('dialog', { name: 'Customize list', exact: true });
+  await expect(customize).toBeVisible();
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Delete all saved data', exact: true }).click();
   await page.getByRole('button', { name: 'Delete all data', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('All saved data has been deleted.');
 
-  await expect(editorTab.getByRole('alert')).toContainText('another tab');
+  await expect(customize).toBeHidden();
+  await expect(editorTab.getByRole('alert')).toContainText('This project has been deleted.');
   await expect(editorTab.getByLabel('Project title', { exact: true })).toBeDisabled();
   await expect(editorTab.getByRole('button', { name: 'Add images', exact: true })).toBeDisabled();
+  await expect(editorTab.getByRole('button', { name: 'Save project copy' })).toHaveCount(0);
+  await expect(editorTab.getByRole('button', { name: 'Save project', exact: true })).toBeDisabled();
+  await expect(editorTab.getByRole('button', { name: 'Export PNG', exact: true })).toBeDisabled();
   await editorTab.getByRole('button', { name: 'Reload latest', exact: true }).click();
   await expect(editorTab.getByRole('heading', { name: 'My projects', exact: true })).toBeVisible();
   await expect(
