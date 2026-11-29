@@ -1,5 +1,30 @@
 import { expect, test } from './fixtures';
 
+for (const width of [390, 1280]) {
+  test(`dismisses the language dropdown on keyboard focus changes and browser Back at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try the sample', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Project title' })).toBeVisible();
+    await page.getByRole('link', { name: 'My projects', exact: true }).click();
+
+    const trigger = page.getByRole('button', { name: 'Language: English', exact: true });
+    const dropdown = page.getByRole('region', { name: 'Language', exact: true });
+    await trigger.press('Enter');
+    await expect(dropdown).toBeVisible();
+    await page.getByRole('button', { name: 'New project', exact: true }).focus();
+    await expect(dropdown).toBeHidden();
+
+    await trigger.press('Enter');
+    await expect(dropdown).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('textbox', { name: 'Project title' })).toBeVisible();
+    await expect(dropdown).toBeHidden();
+  });
+}
+
 test('toggles the sidebar with the keyboard and remembers it across pages and reloads', async ({
   page,
 }) => {

@@ -59,17 +59,26 @@ export function LanguageButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function LanguageDropdown() {
+export function LanguageDropdown({ pathname }: { pathname: string }) {
   const t = useTranslation();
   const { locale, packs, pending, failure, choose } = useLanguageStore();
   const open = useLanguageDropdownStore((state) => state.open);
   const isPhoneViewport = useIsPhoneViewport();
   const ref = useRef<HTMLElement>(null);
+  const previousPathname = useRef(pathname);
 
   function close() {
     ref.current?.hidePopover();
     activeLanguageTrigger()?.focus({ preventScroll: true });
   }
+
+  useLayoutEffect(() => {
+    if (previousPathname.current === pathname) return;
+    previousPathname.current = pathname;
+    if (!ref.current?.matches(':popover-open')) return;
+    useLanguageDropdownStore.setState({ open: false, trigger: null });
+    ref.current.hidePopover();
+  }, [pathname]);
 
   useLayoutEffect(() => {
     const dropdown = ref.current;
@@ -108,10 +117,19 @@ export function LanguageDropdown() {
     position();
     const observer = new ResizeObserver(() => position());
     observer.observe(dropdown);
+    const closeOnOutsideFocus = (event: FocusEvent) => {
+      const { trigger } = useLanguageDropdownStore.getState();
+      const target = event.target;
+      if (target instanceof Node && !dropdown.contains(target) && !trigger?.contains(target)) {
+        dropdown.hidePopover();
+      }
+    };
+    document.addEventListener('focusin', closeOnOutsideFocus);
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, { capture: true, passive: true });
     return () => {
       observer.disconnect();
+      document.removeEventListener('focusin', closeOnOutsideFocus);
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
     };

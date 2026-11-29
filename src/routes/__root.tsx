@@ -136,7 +136,7 @@ function RootLayout() {
       >
         <Outlet />
       </main>
-      <LanguageDropdown />
+      <LanguageDropdown pathname={pathname} />
       <Notice />
       <WebUpdatePrompt />
     </div>
