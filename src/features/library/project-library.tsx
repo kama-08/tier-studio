@@ -19,6 +19,7 @@ import {
   deleteStoredProject,
   withProjectAssets,
 } from '@/services/storage/asset-lifetime';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
 import { trackOperation } from '@/services/operations';
 import { translate, useLanguageStore, useTranslation } from '@/app/language';
 
@@ -180,9 +181,20 @@ export function ProjectLibrary() {
       .finally(() => {
         if (!canceled) setLoading(false);
       });
+    const unsubscribeClear = subscribeToDataCleared(() => {
+      setDeleting(null);
+      setSearch('');
+      void projects
+        .list()
+        .then((result) => {
+          if (!canceled) setLibrary(result);
+        })
+        .catch(() => {});
+    });
     return () => {
       canceled = true;
       clearTimeout(cleanupTimer);
+      unsubscribeClear();
     };
   }, [show]);
 
@@ -231,7 +243,7 @@ export function ProjectLibrary() {
             await projects.assets(project.id, assetIdsForItems(latest)),
           );
           copy.project.title = t('{title} (copy)', { title: project.title.slice(0, 150) });
-          await projects.importProject(copy.project, copy.assets);
+          await projects.importProject(copy.project, copy.assets, latest.id);
           setLibrary(await projects.list());
           show(t('Project duplicated.'));
         }),

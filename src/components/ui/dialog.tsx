@@ -8,6 +8,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  describedBy,
   children,
   className = '',
   dismissible = true,
@@ -15,6 +16,7 @@ export function Dialog({
   open: boolean;
   onClose: () => void;
   title: string;
+  describedBy?: string;
   children: ReactNode;
   className?: string;
   dismissible?: boolean;
@@ -24,7 +26,10 @@ export function Dialog({
   useEffect(() => {
     if (open && !ref.current?.open) {
       ref.current?.showModal();
-      ref.current?.querySelector<HTMLInputElement>('input, textarea')?.focus();
+      const initial =
+        ref.current?.querySelector<HTMLElement>('[data-dialog-initial-focus]') ??
+        ref.current?.querySelector<HTMLInputElement>('input, textarea');
+      initial?.focus();
     }
     if (!open && ref.current?.open) ref.current?.close();
   }, [open]);
@@ -32,11 +37,19 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-label={title}
+      aria-describedby={describedBy}
+      closedby={dismissible ? undefined : 'none'}
       onCancel={(event) => {
         event.preventDefault();
         if (dismissible) onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        if (open && !dismissible) {
+          if (!event.currentTarget.open) event.currentTarget.showModal();
+          return;
+        }
+        onClose();
+      }}
       className={`app-dialog ${className}`}
     >
       <DesktopTitlebarHost open={open} />

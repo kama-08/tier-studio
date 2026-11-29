@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
 
-const SIDEBAR_KEY = 'tier-studio.sidebar.v1';
+export const SIDEBAR_STORAGE_KEY = 'tier-studio.sidebar.v1';
 const PHONE_MEDIA_QUERY = '(max-width: 550px)';
 
 export function isPhonePinnedSidebarRoute(pathname: string) {
@@ -31,7 +32,7 @@ export function useIsPhoneViewport() {
 
 function readSidebarVisibility() {
   try {
-    return localStorage.getItem(SIDEBAR_KEY) !== 'hidden';
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) !== 'hidden';
   } catch {
     return true;
   }
@@ -46,9 +47,24 @@ export const useSidebarStore = create<{
     const visible = !get().visible;
     set({ visible });
     try {
-      localStorage.setItem(SIDEBAR_KEY, visible ? 'visible' : 'hidden');
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, visible ? 'visible' : 'hidden');
     } catch {
       // The toggle still works when persistent storage is unavailable.
     }
   },
 }));
+
+export function resetSidebarVisibility() {
+  useSidebarStore.setState({ visible: true });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SIDEBAR_STORAGE_KEY || event.key === null) {
+      useSidebarStore.setState({ visible: readSidebarVisibility() });
+    }
+  });
+  subscribeToDataCleared(() => {
+    useSidebarStore.setState({ visible: readSidebarVisibility() });
+  });
+}

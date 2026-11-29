@@ -25,13 +25,15 @@ import { projectFilename } from '@/services/project-files/filename';
 import { measureBoardLayout } from '@/services/image-export/board-layout';
 import { assetIdsForItems } from '@/core/assets';
 import { retainEditorAssets } from '@/services/storage/asset-lifetime';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
+import { SaveConflictError } from '@/services/storage/project-repository';
 import { hasPendingOperations, trackOperation, waitForOperations } from '@/services/operations';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { useNotice } from '@/components/ui/notice';
 import { ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
-import { flushEditor, useEditorStore } from '../editor-store';
+import { flushEditor, markEditorConflict, useEditorStore } from '../editor-store';
 import { TierBoard } from './tier-board';
 import { ItemShapePicker } from './item-shape-picker';
 import { CustomizationPanel } from './customization-panel';
@@ -59,6 +61,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
   const saveStatus = useEditorStore((state) => state.saveStatus);
   const saveError = useEditorStore((state) => state.error);
   const conflict = useEditorStore((state) => state.conflict);
+  const [dataCleared, setDataCleared] = useState(false);
   const document = history?.document.id === initialProject.id ? history.document : initialProject;
   const [appearancePreview, setAppearancePreview] = useState<Appearance | null>(null);
   const project = appearancePreview ? { ...document, appearance: appearancePreview } : document;
@@ -177,6 +180,19 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
     };
   }, [initialProject.id]);
   useEffect(() => {
+    return subscribeToDataCleared(() => {
+      setDataCleared(true);
+      markEditorConflict();
+      setCustomizeOpen(false);
+      setAppearancePreview(null);
+      setExportOpen(false);
+      setTextOpen(false);
+      setTierEdit(null);
+      setItemOptions(null);
+      setResetOpen(false);
+    });
+  }, []);
+  useEffect(() => {
     function keyboard(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
       if (
@@ -216,6 +232,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         show(count === 1 ? t('1 image added.') : t('{count} images added.', { count }));
       });
     } catch (error) {
+      if (error instanceof SaveConflictError) markEditorConflict();
       show(t(error instanceof Error ? error.message : 'Could not import your images.'), true);
     } finally {
       setBusy(null);
@@ -277,6 +294,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
 
   const canUndo = !conflict && Boolean(history?.past.length);
   const canRedo = !conflict && Boolean(history?.future.length);
+  const canExport = !dataCleared && !busy;
   const canEditAppearance = !conflict && !busy;
   const canResetRanking = !conflict && Boolean(rankedCount);
 
@@ -325,7 +343,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             {!compact ? (
               <Button
                 data-editor-secondary-action
-                disabled={Boolean(busy)}
+                disabled={!canExport}
                 onClick={() => void exportFile('project')}
               >
                 <Save aria-hidden="true" size={16} /> {t('Save project')}
@@ -333,7 +351,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
             ) : null}
             <Button
               variant="primary"
-              disabled={Boolean(busy)}
+              disabled={!canExport}
               onClick={() => void exportFile('image')}
             >
               <ArrowDownToLine aria-hidden="true" size={16} /> {t('Export PNG')}
@@ -383,7 +401,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
                       id: 'save-project',
                       label: t('Save project'),
                       icon: Save,
-                      disabled: Boolean(busy),
+                      disabled: !canExport,
                       onSelect: () => void exportFile('project'),
                     },
                   ],
@@ -416,12 +434,18 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         </header>
         {saveError ? (
           <div role="alert" className="save-error-banner">
-            <p>{t('Your latest changes haven’t saved: {error}', { error: t(saveError) })}</p>
+            <p>
+              {dataCleared
+                ? t('This project has been deleted.')
+                : t('Your latest changes haven’t saved: {error}', { error: t(saveError) })}
+            </p>
             {conflict ? (
               <>
-                <Button onClick={() => void exportFile('project')} disabled={Boolean(busy)}>
-                  {t('Save project copy')}
-                </Button>
+                {dataCleared ? null : (
+                  <Button onClick={() => void exportFile('project')} disabled={Boolean(busy)}>
+                    {t('Save project copy')}
+                  </Button>
+                )}
                 <Button onClick={() => void reloadLatest()}>{t('Reload latest')}</Button>
               </>
             ) : (

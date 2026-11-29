@@ -125,4 +125,77 @@ describe('project persistence', () => {
     expect(await projects.get(project.id)).toBeUndefined();
     expect(await projects.assets(project.id)).toEqual([]);
   });
+
+  it('clears all projects and assets and stays operational for fresh projects', async () => {
+    const repo = repository();
+    const first = createSampleProject();
+    const second = createSampleProject();
+    await repo.importProject(first, [
+      {
+        id: 'asset-1',
+        projectId: first.id,
+        name: 'Asset 1',
+        mime: 'image/png',
+        blob: new Blob(['img']),
+      },
+    ]);
+    await repo.save(second);
+
+    await repo.clearAll();
+    expect(await repo.list()).toEqual([]);
+    expect(await repo.database.assets.count()).toBe(0);
+    await expect(repo.save(second)).rejects.toBeInstanceOf(SaveConflictError);
+
+    const staleCopy = createSampleProject();
+    await expect(repo.importProject(staleCopy, [], first.id)).rejects.toBeInstanceOf(
+      SaveConflictError,
+    );
+
+    const fresh = createSampleProject();
+    await repo.save(fresh);
+    expect((await repo.get(fresh.id))?.title).toBe(fresh.title);
+    expect((await repo.database.projects.get(fresh.id))?.storageRevision).toBe(1);
+  });
+
+  it('rejects stale saves and asset writes after another connection clears all data', async () => {
+    const first = repository();
+    const secondDb = new TierDatabase(first.database.name);
+    databases.push(secondDb);
+    const second = new ProjectRepository(secondDb);
+    const project = createSampleProject();
+    await first.save(project);
+    const stale = (await second.get(project.id))!;
+
+    await first.clearAll();
+
+    await expect(second.save({ ...stale, title: 'Resurrected' })).rejects.toBeInstanceOf(
+      SaveConflictError,
+    );
+    await expect(
+      second.addAssets([
+        {
+          id: 'orphan-asset',
+          projectId: stale.id,
+          name: 'Orphan',
+          mime: 'image/png',
+          blob: new Blob(['orphan']),
+        },
+      ]),
+    ).rejects.toBeInstanceOf(SaveConflictError);
+    expect(await first.list()).toEqual([]);
+    expect(await first.database.assets.count()).toBe(0);
+  });
+
+  it('prevents saves started during clearAll from resurrecting data', async () => {
+    const repo = repository();
+    const project = createSampleProject();
+    await repo.save(project);
+
+    const clearing = repo.clearAll();
+    const staleSave = repo.save({ ...project, title: 'Mid-clear edit' });
+
+    await clearing;
+    await expect(staleSave).rejects.toBeInstanceOf(SaveConflictError);
+    expect(await repo.list()).toEqual([]);
+  });
 });

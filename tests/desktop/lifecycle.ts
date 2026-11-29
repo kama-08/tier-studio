@@ -395,6 +395,26 @@ try {
     'Committed from a focused title',
   );
   console.log('PASS: reopening after Quit retains the focused title.');
+
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText('1 project lives here.')).toBeVisible();
+  const savedPackKey = `tier-studio.${packPath}`;
+  expect(await page.evaluate((key) => localStorage.getItem(key), savedPackKey)).not.toBeNull();
+  const deleteData = page.getByRole('button', { name: 'Delete all saved data', exact: true });
+  const confirmation = page.getByRole('dialog', { name: 'Delete all saved data?', exact: true });
+  await deleteData.click();
+  await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toBeHidden();
+  await expect(page.getByText('1 project lives here.')).toBeVisible();
+
+  await deleteData.click();
+  await confirmation.getByRole('button', { name: 'Delete all data', exact: true }).click();
+  await expect(page.getByText('0 projects live here.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('0 projects live here.')).toBeVisible();
+  expect(await page.evaluate((key) => localStorage.getItem(key), savedPackKey)).toBeNull();
+  console.log('PASS: Windows WebView2 confirms and persists the local data reset.');
 } catch (error) {
   const results = resolve(import.meta.dir, '../../test-results');
   await mkdir(results, { recursive: true });

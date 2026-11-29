@@ -1,8 +1,18 @@
-import { useEffect, useState } from 'react';
-import { HardDrive, ShieldCheck, FolderOpen, Check, Palette, Monitor } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  HardDrive,
+  ShieldCheck,
+  FolderOpen,
+  Check,
+  Palette,
+  Monitor,
+  Trash2,
+  LoaderCircle,
+} from 'lucide-react';
 import { version } from '../../../package.json';
 import { projects, isDesktop } from '@/app/services';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { useNotice } from '@/components/ui/notice';
 import { LanguageButton } from '@/components/ui/language-picker';
 import { ThemeOptions, ThemeToggle } from '@/components/ui/theme-controls';
@@ -11,6 +21,8 @@ import { useIsPhoneViewport } from '@/app/layout';
 import { DesktopDownloadButton } from '@/components/ui/desktop-download';
 import { DesktopUpdateSettings } from './desktop-update-settings';
 import { translate, useTranslation } from '@/app/language';
+import { clearAllSavedData } from '@/services/storage/clear-data';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
 
 export function SettingsPage() {
   const t = useTranslation();
@@ -18,17 +30,57 @@ export function SettingsPage() {
   const [count, setCount] = useState<number | null>(null);
   const [persisted, setPersisted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletingData, setDeletingData] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const wasDeleteOpen = useRef(false);
+  const deleteDescriptionId = useId();
   const show = useNotice((state) => state.show);
+
+  const refreshProjectCount = useCallback(
+    (reportError: boolean) => {
+      void projects
+        .list()
+        .then((list) => setCount(list.length))
+        .catch(() => {
+          if (reportError) show(translate('Could not read local storage.'), true);
+        });
+    },
+    [show],
+  );
+
   useEffect(() => {
-    void projects
-      .list()
-      .then((list) => setCount(list.length))
-      .catch(() => show(translate('Could not read local storage.'), true));
+    refreshProjectCount(true);
     void navigator.storage
       ?.persisted?.()
       .then(setPersisted)
       .catch(() => {});
-  }, [show]);
+    return subscribeToDataCleared(() => refreshProjectCount(false));
+  }, [refreshProjectCount]);
+
+  useEffect(() => {
+    if (deleteOpen) {
+      wasDeleteOpen.current = true;
+      return;
+    }
+    if (!wasDeleteOpen.current) return;
+    wasDeleteOpen.current = false;
+    if (
+      document.activeElement === document.body ||
+      !deleteTriggerRef.current?.contains(document.activeElement)
+    ) {
+      deleteTriggerRef.current?.focus();
+    }
+  }, [deleteOpen]);
+
+  useEffect(() => {
+    if (deleteOpen && !deletingData && deleteError) {
+      cancelButtonRef.current?.focus();
+    }
+  }, [deleteOpen, deletingData, deleteError]);
+
   async function keepStorage() {
     setBusy(true);
     try {
@@ -46,6 +98,35 @@ export function SettingsPage() {
       setBusy(false);
     }
   }
+
+  function openDeleteDialog() {
+    setDeleteError('');
+    setDeleteOpen(true);
+  }
+
+  function closeDeleteDialog() {
+    if (deletingData) return;
+    setDeleteError('');
+    setDeleteOpen(false);
+  }
+
+  async function confirmDeleteAllData() {
+    if (deletingData) return;
+    setDeletingData(true);
+    setDeleteError('');
+    try {
+      await clearAllSavedData();
+      setCount(0);
+      setDeleteOpen(false);
+      show(translate('All saved data has been deleted.'));
+    } catch {
+      setDeleteError('Could not delete all saved data. Try again.');
+      refreshProjectCount(false);
+    } finally {
+      setDeletingData(false);
+    }
+  }
+
   return (
     <>
       {!isPhoneViewport ? (
@@ -143,9 +224,84 @@ export function SettingsPage() {
               </div>
             </section>
           )}
+          <section className="settings-card settings-card-wide settings-card-danger">
+            <Trash2 size={20} aria-hidden="true" />
+            <div>
+              <h2>{t('Delete all saved data')}</h2>
+              <p>
+                {t(
+                  'Remove all projects, images, saved styles, preferences, and downloaded languages saved by Tier Studio on this device.',
+                )}
+              </p>
+              <Button
+                ref={deleteTriggerRef}
+                variant="danger"
+                className="mt-4 settings-danger-button"
+                aria-haspopup="dialog"
+                disabled={deletingData}
+                onClick={openDeleteDialog}
+              >
+                <Trash2 size={16} aria-hidden="true" /> {t('Delete all saved data')}
+              </Button>
+            </div>
+          </section>
         </div>
         <p className="settings-version">Tier Studio · v{version}</p>
       </div>
+      <Dialog
+        open={deleteOpen}
+        onClose={closeDeleteDialog}
+        title={t('Delete all saved data?')}
+        describedBy={deleteDescriptionId}
+        dismissible={!deletingData}
+        className="delete-data-dialog"
+      >
+        <div id={deleteDescriptionId}>
+          <p className="text-secondary">
+            {t('This permanently deletes all Tier Studio data stored in this app on this device:')}
+          </p>
+          <ul className="delete-data-scope">
+            <li>{t('All projects and imported images')}</li>
+            <li>{t('Your saved styles')}</li>
+            <li>{t('Theme, sidebar, and language preferences')}</li>
+            <li>{t('Downloaded language packs')}</li>
+          </ul>
+          <p className="dialog-help">
+            {t(
+              'Exported .tier and PNG files, other browser or desktop installations, and the offline app are not affected. This cannot be undone.',
+            )}
+          </p>
+        </div>
+        {deletingData ? (
+          <output className="delete-data-status">
+            <LoaderCircle size={15} aria-hidden="true" className="animate-spin" />
+            {t('Deleting saved data…')}
+          </output>
+        ) : null}
+        {deleteError ? (
+          <p role="alert" className="delete-data-error">
+            {t(deleteError)}
+          </p>
+        ) : null}
+        <div className="dialog-actions">
+          <Button
+            ref={cancelButtonRef}
+            data-dialog-initial-focus=""
+            disabled={deletingData}
+            onClick={closeDeleteDialog}
+          >
+            {t('Cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            className="settings-danger-button"
+            disabled={deletingData}
+            onClick={() => void confirmDeleteAllData()}
+          >
+            {deletingData ? t('Deleting…') : deleteError ? t('Try again') : t('Delete all data')}
+          </Button>
+        </div>
+      </Dialog>
     </>
   );
 }

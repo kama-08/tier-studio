@@ -26,6 +26,7 @@ async function persist(document: Project, revision: number, session: number) {
     await projects.save(document);
     const state = useEditorStore.getState();
     if (
+      !state.conflict &&
       state.session === session &&
       state.history?.document.id === document.id &&
       state.revision === revision
@@ -34,6 +35,7 @@ async function persist(document: Project, revision: number, session: number) {
   } catch (error) {
     const state = useEditorStore.getState();
     if (
+      !state.conflict &&
       state.session === session &&
       state.history?.document.id === document.id &&
       state.revision === revision
@@ -88,6 +90,27 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     scheduleSave(state.history.document, state.revision, state.session);
   },
 }));
+
+export function resetEditorState(): void {
+  useEditorStore.setState((state) => ({
+    history: null,
+    revision: 0,
+    saveStatus: 'saved',
+    error: null,
+    conflict: false,
+    session: state.session + 1,
+  }));
+}
+
+export function markEditorConflict(): void {
+  const state = useEditorStore.getState();
+  if (!state.history || state.conflict) return;
+  useEditorStore.setState({
+    saveStatus: 'error',
+    conflict: true,
+    error: new SaveConflictError().message,
+  });
+}
 
 export async function flushEditor(): Promise<void> {
   const initial = useEditorStore.getState();

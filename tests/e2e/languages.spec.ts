@@ -48,6 +48,41 @@ for (const { id, name, home, settings } of addedLanguages) {
   });
 }
 
+test('a language change in another tab preserves a download already in progress', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await page.goto('/');
+  await other.goto('/');
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const spanish = '**/languages/v1/es.json';
+  await page.route(spanish, async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    const requested = page.waitForRequest(spanish);
+    await page.locator('[data-language-trigger]').click();
+    await page.getByRole('button', { name: 'Use Español', exact: true }).click();
+    await requested;
+
+    await other.locator('[data-language-trigger]').click();
+    await other.getByRole('button', { name: 'Use Français', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    release();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(other.locator('html')).toHaveAttribute('lang', 'es');
+  } finally {
+    release();
+    await other.close();
+  }
+});
+
 test('loads languages on demand and remembers downloaded packs', async ({ page, context }) => {
   const packs = '**/languages/v1/*.json';
   const requested: string[] = [];
