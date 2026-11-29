@@ -133,7 +133,9 @@ function DropArea({
     setContentWidth(
       element.getBoundingClientRect().width -
         parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight),
+        parseFloat(style.paddingRight) -
+        parseFloat(style.borderLeftWidth) -
+        parseFloat(style.borderRightWidth),
     );
     const observer = new ResizeObserver(([entry]) => setContentWidth(entry.contentRect.width));
     observer.observe(element);
@@ -143,7 +145,7 @@ function DropArea({
   const aspectRatio = getItemAspectRatio(shape);
   const appearance = getAppearance(project);
   const layout =
-    pool || shape === 'original'
+    shape === 'original'
       ? undefined
       : getTierLayout(
           ids.length,

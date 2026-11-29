@@ -8,6 +8,7 @@ import { isDesktop } from '@/app/services';
 import { publicRepository } from '@/app/distribution';
 import { DesktopDownloadButton } from '@/components/ui/desktop-download';
 import { GitHubIcon } from '@/components/ui/github-icon';
+import { LanguageButton, LanguageDropdown } from '@/components/ui/language-picker';
 import { ThemeToggle } from '@/components/ui/theme-controls';
 import { WebUpdatePrompt } from '@/components/ui/web-update-prompt';
 import { useTranslation } from '@/app/language';
@@ -94,6 +95,7 @@ function RootLayout() {
         </nav>
         {phonePinnedNav ? (
           <div className="sidebar-phone-actions">
+            <LanguageButton compact />
             <ThemeToggle />
           </div>
         ) : null}
@@ -134,6 +136,7 @@ function RootLayout() {
       >
         <Outlet />
       </main>
+      <LanguageDropdown pathname={pathname} />
       <Notice />
       <WebUpdatePrompt />
     </div>

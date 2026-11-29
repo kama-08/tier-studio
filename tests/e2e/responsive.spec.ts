@@ -258,7 +258,8 @@ test('groups secondary editor actions into More actions at narrow container widt
 
   // Long translation (French) at 320px and 390px in dark theme.
   const editorUrl = page.url();
-  await page.goto('/settings');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Language: English', exact: true }).click();
   await page.getByRole('button', { name: 'Use Français', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await page.goto(editorUrl);
