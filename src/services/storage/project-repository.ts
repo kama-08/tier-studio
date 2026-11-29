@@ -13,6 +13,8 @@ export class SaveConflictError extends Error {
 export class ProjectRepository {
   private pending = new Map<string, Promise<unknown>>();
   private revisions = new Map<string, number>();
+  private clearing: Promise<void> | null = null;
+  private clearEpoch = 0;
 
   constructor(readonly database: TierDatabase) {}
 
@@ -21,17 +23,23 @@ export class ProjectRepository {
   }
 
   async get(id: string): Promise<Project | undefined> {
-    await this.pending.get(id);
+    await this.clearing?.catch(() => {});
+    await this.pending.get(id)?.catch(() => {});
     const project = await this.database.projects.get(id);
     if (project) this.revisions.set(id, project.storageRevision ?? 0);
     return project ? parseProject(project) : undefined;
   }
 
   save(project: Project): Promise<void> {
-    const pending = (this.pending.get(project.id) ?? Promise.resolve())
+    const epoch = this.clearEpoch;
+    const clearing = this.clearing;
+    const previous = this.pending.get(project.id);
+    const pending = (clearing ?? Promise.resolve())
       .catch(() => {})
+      .then(() => (previous ?? Promise.resolve()).catch(() => {}))
       .then(async () => {
         const revision = await this.database.transaction('rw', this.database.projects, async () => {
+          if (epoch !== this.clearEpoch) throw new SaveConflictError();
           const current = await this.database.projects.get(project.id);
           const expected = this.revisions.get(project.id);
           if (current ? expected !== (current.storageRevision ?? 0) : expected !== undefined)
@@ -51,12 +59,16 @@ export class ProjectRepository {
     return pending;
   }
 
-  async importProject(project: Project, assets: Asset[]): Promise<void> {
+  async importProject(project: Project, assets: Asset[], sourceProjectId?: string): Promise<void> {
+    await this.clearing?.catch(() => {});
     await this.database.transaction(
       'rw',
       this.database.projects,
       this.database.assets,
       async () => {
+        if (sourceProjectId && !(await this.database.projects.get(sourceProjectId))) {
+          throw new SaveConflictError();
+        }
         await this.database.assets.bulkPut(assets);
         await this.database.projects.add({ ...parseProject(project), storageRevision: 1 });
       },
@@ -65,6 +77,7 @@ export class ProjectRepository {
   }
 
   async delete(id: string, keepAssets = false): Promise<void> {
+    await this.clearing?.catch(() => {});
     await this.pending.get(id)?.catch(() => {});
     await this.database.transaction(
       'rw',
@@ -77,6 +90,31 @@ export class ProjectRepository {
     );
   }
 
+  async clearAll(): Promise<void> {
+    if (this.clearing) return this.clearing;
+    const inflight = [...this.pending.values()];
+    const task = (async () => {
+      if (inflight.length) await Promise.allSettled(inflight);
+      await this.database.transaction(
+        'rw',
+        this.database.projects,
+        this.database.assets,
+        async () => {
+          await this.database.projects.clear();
+          await this.database.assets.clear();
+        },
+      );
+      this.clearEpoch += 1;
+      // Keep known revisions so a stale document cannot be mistaken for a new project.
+    })();
+    this.clearing = task;
+    try {
+      await task;
+    } finally {
+      if (this.clearing === task) this.clearing = null;
+    }
+  }
+
   async assets(id: string, assetIds?: string[]): Promise<Asset[]> {
     if (!assetIds) return this.database.assets.where('projectId').equals(id).toArray();
     const assets = await this.database.assets.bulkGet([...new Set(assetIds)]);
@@ -84,10 +122,12 @@ export class ProjectRepository {
   }
 
   async flush(): Promise<void> {
+    await this.clearing?.catch(() => {});
     while (this.pending.size) await Promise.all([...this.pending.values()]);
   }
 
   async collectUnusedAssets(id: string): Promise<number> {
+    await this.clearing?.catch(() => {});
     await this.pending.get(id);
     return this.database.transaction(
       'rw',
@@ -109,6 +149,26 @@ export class ProjectRepository {
   }
 
   async addAssets(assets: Asset[]): Promise<void> {
-    await this.database.assets.bulkPut(assets);
+    if (!assets.length) return;
+    const epoch = this.clearEpoch;
+    await this.clearing?.catch(() => {});
+    const projectIds = [...new Set(assets.map((asset) => asset.projectId))];
+    await Promise.allSettled(projectIds.map((id) => this.pending.get(id)));
+    await this.database.transaction(
+      'rw',
+      this.database.projects,
+      this.database.assets,
+      async () => {
+        if (epoch !== this.clearEpoch) throw new SaveConflictError();
+        for (const id of projectIds) {
+          const current = await this.database.projects.get(id);
+          const expected = this.revisions.get(id);
+          if (!current || (expected !== undefined && expected !== (current.storageRevision ?? 0))) {
+            throw new SaveConflictError();
+          }
+        }
+        await this.database.assets.bulkPut(assets);
+      },
+    );
   }
 }

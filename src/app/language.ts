@@ -7,13 +7,15 @@ import {
   type DownloadableLocale,
   type Locale,
 } from './language-catalog';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
 
 type Messages = Record<string, string>;
 type Pack = { locale: DownloadableLocale; version: number; messages: Messages };
 type InstalledPacks = Partial<Record<DownloadableLocale, Pack>>;
 type Values = Record<string, string | number>;
-const preferenceKey = 'tier-studio.language';
+export const LANGUAGE_STORAGE_KEY = 'tier-studio.language';
 const packKey = (locale: DownloadableLocale) => `tier-studio.${languagePackPath(locale)}`;
+let generation = 0;
 
 function parsePack(locale: DownloadableLocale, value: unknown): Pack | null {
   if (!value || typeof value !== 'object') return null;
@@ -43,7 +45,7 @@ function getSavedLanguage() {
     }
   }
   try {
-    const saved = localStorage.getItem(preferenceKey);
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
     locale = languages.find(({ id }) => id !== 'en' && id === saved && packs[id])?.id ?? 'en';
   } catch {
     // English is available even when persistent storage is blocked.
@@ -75,8 +77,8 @@ export const useLanguageStore = create<{
   choose: (locale: Locale, desktop: boolean) => Promise<void>;
 }>((set, get) => {
   function activate(locale: Locale, packs: InstalledPacks) {
-    localStorage.setItem(preferenceKey, locale);
-    document.documentElement.lang = locale;
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, locale);
+    if (typeof document !== 'undefined') document.documentElement.lang = locale;
     set({ locale, t: translator(locale, packs) });
   }
 
@@ -87,6 +89,7 @@ export const useLanguageStore = create<{
     async choose(locale, desktop) {
       if (get().pending || get().locale === locale) return;
       const { packs } = get();
+      const startedGeneration = generation;
       set({ failure: null });
       if (locale === 'en' || packs[locale]) {
         try {
@@ -109,6 +112,7 @@ export const useLanguageStore = create<{
       } catch {
         // The user can retry a failed or interrupted download.
       }
+      if (generation !== startedGeneration) return;
       try {
         if (pack) {
           localStorage.setItem(packKey(locale), JSON.stringify(pack));
@@ -121,11 +125,23 @@ export const useLanguageStore = create<{
       } catch {
         set({ failure: { locale, reason: 'save' } });
       } finally {
-        set({ pending: null });
+        if (generation === startedGeneration) set({ pending: null });
       }
     },
   };
 });
+
+export function resetLanguage() {
+  generation += 1;
+  if (typeof document !== 'undefined') document.documentElement.lang = 'en';
+  useLanguageStore.setState({
+    locale: 'en',
+    packs: {},
+    t: translator('en', {}),
+    pending: null,
+    failure: null,
+  });
+}
 
 export function useTranslation() {
   return useLanguageStore((state) => state.t);
@@ -135,17 +151,23 @@ export function translate(english: string, values?: Values) {
   return useLanguageStore.getState().t(english, values);
 }
 
+function synchronizeLanguageFromStorage(cancelPending = false) {
+  if (cancelPending) generation += 1;
+  const saved = getSavedLanguage();
+  if (typeof document !== 'undefined') document.documentElement.lang = saved.locale;
+  useLanguageStore.setState(cancelPending ? { ...saved, pending: null, failure: null } : saved);
+}
+
 if (typeof window !== 'undefined') {
   document.documentElement.lang = initial.locale;
   window.addEventListener('storage', (event) => {
     if (
       event.key !== null &&
-      event.key !== preferenceKey &&
+      event.key !== LANGUAGE_STORAGE_KEY &&
       !event.key.startsWith('tier-studio.languages/')
     )
       return;
-    const saved = getSavedLanguage();
-    document.documentElement.lang = saved.locale;
-    useLanguageStore.setState(saved);
+    synchronizeLanguageFromStorage(event.newValue === null);
   });
+  subscribeToDataCleared(() => synchronizeLanguageFromStorage(true));
 }

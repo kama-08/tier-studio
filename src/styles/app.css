@@ -2455,6 +2455,61 @@ textarea:focus-visible {
   margin-top: 1px;
 }
 
+.settings-card-danger {
+  border-color: var(--danger-line);
+}
+
+.settings-card-danger > svg {
+  border-color: var(--danger-line);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.settings-danger-button {
+  border-color: var(--danger-line);
+  background: var(--color-danger-soft);
+}
+
+.settings-danger-button:hover {
+  border-color: var(--color-danger);
+  background: var(--danger-background);
+}
+
+.delete-data-dialog {
+  width: min(490px, calc(100vw - 32px));
+}
+
+.delete-data-scope {
+  margin: 12px 0 0;
+  padding-inline-start: 20px;
+  list-style: disc;
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.55;
+  display: grid;
+  gap: 4px;
+}
+
+.delete-data-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--color-secondary);
+  font-size: 13.5px;
+}
+
+.delete-data-error {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--danger-line);
+  border-radius: 10px;
+  background: var(--danger-background);
+  color: var(--color-danger);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
 .settings-card > div {
   flex: 1;
   min-width: 0;
@@ -3071,6 +3126,15 @@ textarea:focus-visible {
     max-width: 100%;
     height: auto;
     min-height: 44px;
+    padding-block: 10px;
+    text-align: center;
+  }
+
+  .delete-data-dialog .dialog-actions button {
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding-block: 10px;
   }
 
   .theme-option-grid {

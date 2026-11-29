@@ -1,12 +1,14 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Check, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { getAppearance, type Appearance } from '@/core/appearance';
 import { COLOR_PALETTES, STYLE_PRESETS, type BoardStyle } from '@/core/style-presets';
 import type { Project } from '@/core/schema';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
 import {
   deleteStylePreset,
   loadStylePresets,
   saveStylePreset,
+  STYLE_PRESETS_STORAGE_KEY,
   type SavedStylePreset,
 } from '@/services/storage/style-presets';
 import { Button } from '@/components/ui/button';
@@ -127,6 +129,27 @@ export function CustomizationPanel({
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState(initialPresets.error);
+  useEffect(() => {
+    function reloadPresets() {
+      try {
+        setPresets(loadStylePresets());
+        setError('');
+      } catch {
+        setPresets([]);
+        setError('Saved styles could not be loaded from this device.');
+      }
+    }
+    if (open) reloadPresets();
+    function storageChanged(event: StorageEvent) {
+      if (event.key === STYLE_PRESETS_STORAGE_KEY || event.key === null) reloadPresets();
+    }
+    window.addEventListener('storage', storageChanged);
+    const unsubscribeClear = subscribeToDataCleared(reloadPresets);
+    return () => {
+      window.removeEventListener('storage', storageChanged);
+      unsubscribeClear();
+    };
+  }, [open]);
   function change<K extends keyof Appearance>(key: K, value: Appearance[K]) {
     onCommit({ ...appearance, [key]: value });
   }

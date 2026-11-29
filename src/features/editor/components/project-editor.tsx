@@ -25,13 +25,15 @@ import { projectFilename } from '@/services/project-files/filename';
 import { measureBoardLayout } from '@/services/image-export/board-layout';
 import { assetIdsForItems } from '@/core/assets';
 import { retainEditorAssets } from '@/services/storage/asset-lifetime';
+import { subscribeToDataCleared } from '@/services/storage/data-sync';
+import { SaveConflictError } from '@/services/storage/project-repository';
 import { hasPendingOperations, trackOperation, waitForOperations } from '@/services/operations';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { useNotice } from '@/components/ui/notice';
 import { ThemeToggle } from '@/components/ui/theme-controls';
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
-import { flushEditor, useEditorStore } from '../editor-store';
+import { flushEditor, markEditorConflict, useEditorStore } from '../editor-store';
 import { TierBoard } from './tier-board';
 import { ItemShapePicker } from './item-shape-picker';
 import { CustomizationPanel } from './customization-panel';
@@ -177,6 +179,11 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
     };
   }, [initialProject.id]);
   useEffect(() => {
+    return subscribeToDataCleared(() => {
+      markEditorConflict();
+    });
+  }, []);
+  useEffect(() => {
     function keyboard(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
       if (
@@ -216,6 +223,7 @@ export function ProjectEditor({ initialProject }: { initialProject: Project }) {
         show(count === 1 ? t('1 image added.') : t('{count} images added.', { count }));
       });
     } catch (error) {
+      if (error instanceof SaveConflictError) markEditorConflict();
       show(t(error instanceof Error ? error.message : 'Could not import your images.'), true);
     } finally {
       setBusy(null);

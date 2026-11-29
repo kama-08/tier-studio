@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { styleSchema, type BoardStyle } from '@/core/style-presets';
 
-const KEY = 'tier-studio.style-presets.v1';
+export const STYLE_PRESETS_STORAGE_KEY = 'tier-studio.style-presets.v1';
 const presetSchema = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(40),
@@ -10,7 +10,7 @@ const presetSchema = z.object({
 export type SavedStylePreset = z.infer<typeof presetSchema>;
 
 export function loadStylePresets(): SavedStylePreset[] {
-  const raw = localStorage.getItem(KEY);
+  const raw = localStorage.getItem(STYLE_PRESETS_STORAGE_KEY);
   return raw ? z.array(presetSchema).max(20).parse(JSON.parse(raw)) : [];
 }
 
@@ -28,12 +28,12 @@ export function saveStylePreset(name: string, style: BoardStyle): SavedStylePres
     : [...presets, preset];
   if (next.length > 20)
     throw new Error('You can save up to 20 styles. Delete one before adding another.');
-  localStorage.setItem(KEY, JSON.stringify(next));
+  localStorage.setItem(STYLE_PRESETS_STORAGE_KEY, JSON.stringify(next));
   return next;
 }
 
 export function deleteStylePreset(id: string): SavedStylePreset[] {
   const next = loadStylePresets().filter((preset) => preset.id !== id);
-  localStorage.setItem(KEY, JSON.stringify(next));
+  localStorage.setItem(STYLE_PRESETS_STORAGE_KEY, JSON.stringify(next));
   return next;
 }
