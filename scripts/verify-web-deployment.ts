@@ -42,7 +42,14 @@ export async function verifyWebDeployment(
       location: `/?verify=${probeId}`,
     },
     {
-      path: '/settings',
+      path: '/app',
+      status: 200,
+      body: expected.appHtml,
+      cacheControlIncludes: 'no-cache',
+      robotsIncludes: 'noindex',
+    },
+    {
+      path: `/settings?verify=${probeId}`,
       status: 200,
       body: expected.appHtml,
       cacheControlIncludes: 'no-cache',
