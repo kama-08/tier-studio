@@ -152,7 +152,14 @@ describe('Bun static asset deployment', () => {
   });
   it('uploads _redirects and 404-page config without placing _redirects in the asset manifest', async () => {
     await Bun.write(join(directory, '404.html'), '<html>not found</html>');
-    await Bun.write(join(directory, '_redirects'), '/settings /index.html 200\n');
+    const redirects = await Bun.file('public/_redirects').text();
+    expect(redirects.split(/\r?\n/).filter((line) => line && !line.startsWith('#'))).toEqual([
+      '/settings /app 200',
+      '/settings/ /app 200',
+      '/projects/:id /app 200',
+      '/projects/:id/ /app 200',
+    ]);
+    await Bun.write(join(directory, '_redirects'), redirects);
     const request = cloudflare();
     await deployWeb(
       {
@@ -169,6 +176,6 @@ describe('Bun static asset deployment', () => {
     expect(Object.keys(manifest).sort()).toEqual(['/404.html', '/assets/app.js', '/index.html']);
     const metadata = JSON.parse((publish[1].body as FormData).get('metadata') as string);
     expect(metadata.assets.config.not_found_handling).toBe('404-page');
-    expect(metadata.assets.config._redirects).toContain('/settings /index.html 200');
+    expect(metadata.assets.config._redirects).toBe(redirects);
   });
 });

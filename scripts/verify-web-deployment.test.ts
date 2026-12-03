@@ -28,6 +28,7 @@ function makeServer(overrides: Record<string, (url: URL) => Response> = {}) {
         });
       }
       if (
+        url.pathname === '/app' ||
         url.pathname === '/settings' ||
         url.pathname === '/settings/' ||
         /^\/projects\/[^/]+\/?$/.test(url.pathname)
@@ -57,7 +58,7 @@ describe('verifyWebDeployment', () => {
         retryDelayMs: 0,
       }),
     ).resolves.toBeUndefined();
-    expect(fetcher).toHaveBeenCalledTimes(10);
+    expect(fetcher).toHaveBeenCalledTimes(11);
   });
 
   it('fails if /index.html does not redirect cleanly to /', async () => {
@@ -105,5 +106,17 @@ describe('verifyWebDeployment', () => {
         retryDelayMs: 0,
       }),
     ).rejects.toThrow('expected X-Robots-Tag to include "noindex"');
+  });
+
+  it('fails if a Settings rewrite redirects the browser to the app shell', async () => {
+    const fetcher = makeServer({
+      '/settings': () => new Response(null, { status: 307, headers: { Location: '/app' } }),
+    });
+    await expect(
+      verifyWebDeployment('https://tier-studio.kama-08.workers.dev', expected, fetcher, {
+        maxAttempts: 1,
+        retryDelayMs: 0,
+      }),
+    ).rejects.toThrow('expected HTTP 200, received HTTP 307');
   });
 });

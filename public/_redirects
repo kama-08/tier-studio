@@ -1,4 +1,5 @@
-/settings /app.html 200
-/settings/ /app.html 200
-/projects/:id /app.html 200
-/projects/:id/ /app.html 200
+# Use the canonical asset path so Cloudflare serves the shell without a 307.
+/settings /app 200
+/settings/ /app 200
+/projects/:id /app 200
+/projects/:id/ /app 200
