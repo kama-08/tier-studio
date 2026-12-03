@@ -143,9 +143,32 @@ describe('Bun static asset deployment', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
   it('parses the actual JSONC config but refuses configurations with application Worker code', async () => {
-    expect((await readDeploymentConfig()).name).toBe('tier-studio');
+    const actual = await readDeploymentConfig();
+    expect(actual.name).toBe('tier-studio');
+    expect(actual.assets.not_found_handling).toBe('404-page');
     const path = join(directory, 'unsupported.jsonc');
     await Bun.write(path, JSON.stringify({ ...config, main: 'worker.ts' }));
     await expect(readDeploymentConfig(path)).rejects.toThrow('Unrecognized key');
+  });
+  it('uploads _redirects and 404-page config without placing _redirects in the asset manifest', async () => {
+    await Bun.write(join(directory, '404.html'), '<html>not found</html>');
+    await Bun.write(join(directory, '_redirects'), '/settings /index.html 200\n');
+    const request = cloudflare();
+    await deployWeb(
+      {
+        ...options(),
+        config: {
+          ...config,
+          assets: { ...config.assets, not_found_handling: '404-page' },
+        },
+      },
+      request,
+    );
+    const [, session, , publish] = request.mock.calls;
+    const { manifest } = JSON.parse(session[1].body as string);
+    expect(Object.keys(manifest).sort()).toEqual(['/404.html', '/assets/app.js', '/index.html']);
+    const metadata = JSON.parse((publish[1].body as FormData).get('metadata') as string);
+    expect(metadata.assets.config.not_found_handling).toBe('404-page');
+    expect(metadata.assets.config._redirects).toContain('/settings /index.html 200');
   });
 });

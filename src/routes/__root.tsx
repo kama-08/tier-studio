@@ -12,6 +12,7 @@ import { LanguageButton, LanguageDropdown } from '@/components/ui/language-picke
 import { ThemeToggle } from '@/components/ui/theme-controls';
 import { WebUpdatePrompt } from '@/components/ui/web-update-prompt';
 import { useTranslation } from '@/app/language';
+import { usePageMetadata } from '@/app/seo';
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -49,6 +50,11 @@ function RootLayout() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+  const notFound = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.status === 'notFound' || Boolean(match._notFound)),
+  });
+  usePageMetadata(pathname, { notFound });
   const inEditor = pathname.startsWith('/projects/');
   const phonePinnedNav = isPhoneViewport && isPhonePinnedSidebarRoute(pathname);
   const sidebarVisible = savedSidebarVisible || phonePinnedNav;

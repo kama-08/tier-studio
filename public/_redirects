@@ -1,0 +1,4 @@
+/settings /app.html 200
+/settings/ /app.html 200
+/projects/:id /app.html 200
+/projects/:id/ /app.html 200

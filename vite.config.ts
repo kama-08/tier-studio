@@ -1,11 +1,47 @@
 import { fileURLToPath, URL } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { languages, languagePackPath } from './src/app/language-catalog.ts';
+import {
+  buildAppShellHtml,
+  buildPrerenderedHomeHtml,
+  buildSeoHeadTags,
+  PRERENDER_END,
+  PRERENDER_START,
+} from './src/app/seo-config.ts';
+
+const packageVersion = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+    version: string;
+  }
+).version;
+
+function seoHtml(desktop: boolean): Plugin {
+  return {
+    name: 'tier-studio-seo-html',
+    transformIndexHtml(html) {
+      if (desktop) return html;
+      return {
+        html: html.replace(
+          '<div id="root"></div>',
+          `<div id="root">${PRERENDER_START}${buildPrerenderedHomeHtml()}${PRERENDER_END}</div>`,
+        ),
+        tags: buildSeoHeadTags(packageVersion).map((tag) => ({ ...tag, injectTo: 'head' })),
+      };
+    },
+    writeBundle(options) {
+      if (desktop) return;
+      const outDir = options.dir ?? fileURLToPath(new URL('./dist/web', import.meta.url));
+      const indexHtml = readFileSync(resolve(outDir, 'index.html'), 'utf8');
+      writeFileSync(resolve(outDir, 'app.html'), buildAppShellHtml(indexHtml), 'utf8');
+    },
+  };
+}
 
 function languageAssets(desktop: boolean): Plugin {
   const paths = languages.flatMap(({ id }) => (id === 'en' ? [] : [languagePackPath(id)]));
@@ -38,6 +74,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     languageAssets(mode === 'desktop'),
+    seoHtml(mode === 'desktop'),
     ...(mode === 'desktop'
       ? []
       : [
@@ -47,7 +84,8 @@ export default defineConfig(({ mode }) => ({
             manifest: {
               name: 'Tier Studio',
               short_name: 'Tier Studio',
-              description: 'A little order for everything you love. An offline tier list editor.',
+              description:
+                'Create tier lists with your own images and text. Works offline with local autosave and high-resolution PNG export.',
               theme_color: '#f5f3ee',
               background_color: '#f5f3ee',
               display: 'standalone',
@@ -55,7 +93,13 @@ export default defineConfig(({ mode }) => ({
             },
             workbox: {
               globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-              navigateFallback: '/index.html',
+              globIgnores: ['404.html'],
+              navigateFallback: '/app.html',
+              navigateFallbackAllowlist: [
+                /^\/(?:\?.*)?$/,
+                /^\/settings\/?(?:\?.*)?$/,
+                /^\/projects\/[^/?]+\/?(?:\?.*)?$/,
+              ],
             },
           }),
         ]),

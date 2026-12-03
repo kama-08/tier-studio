@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowUpRight, Copy, FolderOpen, Plus, Search, LayoutGrid, X, Trash2 } from 'lucide-react';
-import { projects, getFiles } from '@/app/services';
+import { projects, getFiles, isDesktop } from '@/app/services';
+import { HOME_DESCRIPTION, SEO_FEATURES } from '@/app/seo-config';
 import { createProject, createSampleProject, countRanked } from '@/core/project';
 import { readableInk } from '@/core/color';
 import type { Project } from '@/core/schema';
@@ -385,7 +386,25 @@ export function ProjectLibrary() {
           {loading ? (
             <output className="empty-library">{t('Loading projects…')}</output>
           ) : library.length === 0 ? (
-            samplePanel
+            <>
+              {samplePanel}
+              {!isDesktop ? (
+                <section className="seo-overview" aria-labelledby="seo-overview-heading">
+                  <div className="seo-overview-header">
+                    <h2 id="seo-overview-heading">{t('Offline tier list maker')}</h2>
+                    <p>{t(HOME_DESCRIPTION)}</p>
+                  </div>
+                  <div className="seo-overview-grid">
+                    {SEO_FEATURES.map((feature) => (
+                      <article className="seo-feature-card" key={feature.title}>
+                        <h3>{t(feature.title)}</h3>
+                        <p>{t(feature.description)}</p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </>
           ) : filtered.length === 0 ? (
             <div className="empty-library">
               <Search size={26} aria-hidden="true" />
